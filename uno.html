@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uno Clone</title>
+<style>
+:root{
+  --felt:#0e4d3f; --felt2:#0a3a30; --ink:#f4f7f5; --mute:#a8c4bb; --line:rgba(255,255,255,.14);
+  --red:#d9372f; --yellow:#f3b61f; --green:#2e9e4f; --blue:#2467c9; --panel:rgba(0,0,0,.28);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 40%,var(--felt),var(--felt2));color:var(--ink);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;letter-spacing:.06em}
+header .sp{flex:1}
+.btn{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+.btn:hover:not(:disabled){background:rgba(255,255,255,.2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.uno{background:#d9372f;border-color:#ff8f87;font-weight:800;letter-spacing:.06em}
+.btn.catch{background:#f3b61f;color:#241a00;border-color:#ffe08a;font-weight:800}
+#wrap{max-width:1000px;margin:0 auto;padding:12px 16px}
+#opps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.opp{background:var(--panel);border:2px solid transparent;border-radius:12px;padding:8px 12px;min-width:150px;text-align:center}
+.opp.active{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.35)}
+.opp b{display:block}
+.opp .cnt{color:var(--mute);font-size:13px}
+.opp .backs{display:flex;justify-content:center;margin-top:6px;min-height:36px}
+.opp .backs .card{margin-left:-14px}
+.opp .backs .card:first-child{margin-left:0}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:6px;font-size:11px;font-weight:800;padding:0 6px;margin-left:6px}
+#table{display:flex;align-items:center;justify-content:center;gap:28px;padding:22px 0;flex-wrap:wrap}
+.pile{text-align:center;color:var(--mute);font-size:12px}
+.pile .card{margin:0 auto 6px}
+#drawpile.can{cursor:pointer;box-shadow:0 0 0 3px #fff}
+.ring{padding:6px;border-radius:18px;display:inline-block}
+.ring.red{box-shadow:0 0 0 5px var(--red)} .ring.yellow{box-shadow:0 0 0 5px var(--yellow)}
+.ring.green{box-shadow:0 0 0 5px var(--green)} .ring.blue{box-shadow:0 0 0 5px var(--blue)}
+#dir{font-size:26px;color:var(--mute)}
+#status{text-align:center;min-height:48px;margin-bottom:6px}
+#controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;min-height:38px}
+#hand{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:14px 0 8px}
+.me-label{text-align:center;color:var(--mute);font-size:13px}
+
+.card{width:74px;height:108px;border-radius:10px;border:3px solid #fff;position:relative;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:900;user-select:none;flex:0 0 auto;transition:transform .12s,box-shadow .12s}
+.card::before{content:"";position:absolute;width:78%;height:70%;background:#fff;border-radius:50%;transform:rotate(-24deg);opacity:.95}
+.card .v{position:relative;font-size:34px;line-height:1;z-index:1}
+.card .c{position:absolute;font-size:13px;z-index:1;color:#fff}
+.card .c.tl{top:3px;left:6px} .card .c.br{bottom:3px;right:6px;transform:rotate(180deg)}
+.card.red{background:var(--red)} .card.yellow{background:var(--yellow)} .card.green{background:var(--green)} .card.blue{background:var(--blue)}
+.card.red .v{color:var(--red)} .card.yellow .v{color:#b78200} .card.green .v{color:var(--green)} .card.blue .v{color:var(--blue)}
+.card.wild{background:#161616}
+.card.wild::before{background:conic-gradient(var(--red) 0 25%,var(--blue) 0 50%,var(--green) 0 75%,var(--yellow) 0);}
+.card.wild .v{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.card.back{background:#181818;border-color:#fff}
+.card.back::before{background:var(--red);width:80%;height:56%}
+.card.back .v{font-size:14px;color:#fff;letter-spacing:.04em}
+.card.small{width:28px;height:40px;border-width:2px;border-radius:6px}
+.card.small::before,.card.small .v{display:none}
+.card.hand{cursor:default}
+.card.hand.ok{cursor:pointer;box-shadow:0 0 0 3px rgba(255,255,255,.7)}
+.card.hand.ok:hover{transform:translateY(-10px)}
+.card.hand.no{opacity:.5}
+
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#modal.on{display:flex}
+#modal .box{background:#12352d;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:440px;width:100%}
+#modal h2{margin:0 0 8px;font-size:18px}
+#modal .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#modal .opts .btn.red{background:var(--red)} #modal .opts .btn.yellow{background:var(--yellow);color:#241a00}
+#modal .opts .btn.green{background:var(--green)} #modal .opts .btn.blue{background:var(--blue)}
+#log{margin-top:10px;background:var(--panel);border-radius:10px;padding:8px 12px;height:110px;overflow:auto;font-size:13px;color:var(--mute)}
+#log div{padding:1px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>UNO CLONE</h1>
+  <span class="sp"></span>
+  <button class="btn" id="btn-help">How to play</button>
+  <button class="btn" id="btn-new">New game</button>
+</header>
+<div id="wrap">
+  <div id="opps"></div>
+  <div id="table"></div>
+  <div id="status"></div>
+  <div id="controls"></div>
+  <div class="me-label" id="melabel"></div>
+  <div id="hand"></div>
+  <div id="log"></div>
+</div>
+<div id="modal"><div class="box" id="modalbox"></div></div>
+
+<script>
+'use strict';
+const params = new URLSearchParams(location.search);
+const SPEED = params.has('speed') ? Math.max(0, parseFloat(params.get('speed'))) : 1;
+const AUTO = params.has('auto');
+const NP = Math.min(4, Math.max(2, parseInt(params.get('players') || '4', 10) || 4));
+const COLOURS = ['red','yellow','green','blue'];
+const CN = {red:'Red', yellow:'Yellow', green:'Green', blue:'Blue'};
+const NAMES = ['You','Ada','Ben','Cleo'];
+const sleep = ms => new Promise(r => setTimeout(r, ms * SPEED));
+const rnd = n => Math.floor(Math.random() * n);
+
+let G = null;
+const ui = {mode:'wait', drew:false, drawnId:null, res:null, modal:null, unoWindow:false, catchP:null, status:''};
+
+function buildDeck(){
+  let id = 0; const d = [];
+  for (const col of COLOURS){
+    d.push({id:id++, colour:col, type:'num', value:0});
+    for (let n = 1; n <= 9; n++){ d.push({id:id++, colour:col, type:'num', value:n}); d.push({id:id++, colour:col, type:'num', value:n}); }
+    for (const t of ['skip','reverse','draw2']){ d.push({id:id++, colour:col, type:t}); d.push({id:id++, colour:col, type:t}); }
+  }
+  for (let i = 0; i < 4; i++){ d.push({id:id++, colour:null, type:'wild'}); d.push({id:id++, colour:null, type:'wild4'}); }
+  return d;
+}
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function newGame(){
+  G = {deck:shuffle(buildDeck()), discard:[], colour:null, players:[], cur:0, dir:1, skip:false, over:false, winner:null, log:[]};
+  for (let i = 0; i < NP; i++) G.players.push({name:NAMES[i], isAI:i === 0 ? AUTO : true, hand:[], called:false});
+  for (let k = 0; k < 7; k++) for (const p of G.players) p.hand.push(G.deck.pop());
+  const idx = G.deck.findIndex(c => c.type === 'num');
+  const first = G.deck.splice(idx, 1)[0];
+  G.discard.push(first); G.colour = first.colour;
+  log('New game. First to empty their hand wins.');
+}
+const topCard = () => G.discard[G.discard.length - 1];
+function log(m){ G.log.push(m); if (G.log.length > 100) G.log.shift(); renderLog(); }
+function cardName(c){
+  const t = {skip:'Skip', reverse:'Reverse', draw2:'Draw Two', wild:'Wild', wild4:'Wild Draw Four'};
+  return c.type === 'num' ? `${CN[c.colour]} ${c.value}` : (c.colour ? `${CN[c.colour]} ${t[c.type]}` : t[c.type]);
+}
+function nextIdx(from, steps = 1){ const n = G.players.length; return (((from + G.dir * steps) % n) + n) % n; }
+
+function ensureDeck(){
+  if (G.deck.length) return;
+  if (G.discard.length > 1){ const keep = G.discard.pop(); G.deck = shuffle(G.discard); G.discard = [keep]; log('Draw pile reshuffled.'); }
+}
+function draw(p, n){
+  const got = [];
+  for (let i = 0; i < n; i++){ ensureDeck(); if (!G.deck.length) break; const c = G.deck.pop(); p.hand.push(c); got.push(c); }
+  return got;
+}
+function playable(p, c){
+  if (c.type === 'wild') return true;
+  if (c.type === 'wild4') return !p.hand.some(x => x.colour === G.colour);
+  const t = topCard();
+  if (c.colour === G.colour) return true;
+  if (t.type !== 'wild' && t.type !== 'wild4' && c.type === t.type) return c.type !== 'num' || c.value === t.value;
+  return false;
+}
+
+/* ---------- modal ---------- */
+function showModal(title, body, options){
+  return new Promise(res => {
+    document.getElementById('modalbox').innerHTML = `<h2>${title}</h2>${body}<div class="opts">${
+      options.map((o, i) => `<button class="btn ${o.cls || ''}" data-opt="${i}">${o.label}</button>`).join('')}</div>`;
+    document.getElementById('modal').classList.add('on');
+    ui.modal = {options, res};
+  });
+}
+function pickColourHuman(){ return showModal('Choose a colour', '<p>Name the next colour.</p>', COLOURS.map(c => ({label:CN[c], value:c, cls:c}))); }
+function pickColourAI(p){
+  const counts = {}; COLOURS.forEach(c => counts[c] = 0);
+  p.hand.forEach(c => { if (c.colour) counts[c.colour]++; });
+  return COLOURS.slice().sort((a, b) => counts[b] - counts[a] || rnd(3) - 1)[0];
+}
+
+/* ---------- playing ---------- */
+async function playCard(p, card, colour){
+  p.hand.splice(p.hand.indexOf(card), 1);
+  G.discard.push(card);
+  G.colour = card.colour || colour;
+  log(`${p.name} played ${cardName(card)}${card.colour ? '' : ' and chose ' + CN[colour]}.`);
+  const victim = G.players[nextIdx(G.cur)];
+  switch (card.type){
+    case 'skip': G.skip = true; log(`${victim.name} is skipped.`); break;
+    case 'reverse':
+      G.dir = -G.dir;
+      if (G.players.length === 2){ G.skip = true; log(`${victim.name} is skipped.`); } else log('Direction reversed.');
+      break;
+    case 'draw2': draw(victim, 2); G.skip = true; log(`${victim.name} drew 2 and lost a turn.`); break;
+    case 'wild4': draw(victim, 4); G.skip = true; log(`${victim.name} drew 4 and lost a turn.`); break;
+  }
+  render();
+  if (p.hand.length === 0){ endGame(p); return; }
+  if (p.hand.length === 1) await unoCheck(p);
+}
+async function unoCheck(p){
+  if (p.isAI){
+    if (Math.random() < 0.85){ log(`${p.name}: UNO!`); render(); }
+    else {
+      ui.catchP = p; render();
+      await sleep(1800);
+      if (ui.catchP === p){ ui.catchP = null; log(`${p.name} forgot to say UNO and got away with it.`); render(); }
+    }
+  } else if (p.called){
+    log('You: UNO!');
+  } else {
+    ui.unoWindow = true; render();
+    await sleep(1800);
+    ui.unoWindow = false;
+    if (!p.called){ draw(p, 2); log('You forgot to say UNO and drew 2.'); }
+    render();
+  }
+}
+function endGame(w){
+  G.over = true; G.winner = w;
+  log(`${w.name === 'You' ? 'You win' : w.name + ' wins'}!`);
+  if (ui.res) ui.res({t:'over'});
+  render();
+  setTimeout(() => showModal(w.name === 'You' ? 'You win!' : `${w.name} wins`, '<p>Hand empty.</p>', [{label:'Play again', value:1}]).then(() => location.reload()), 300 * SPEED + 50);
+}
+
+async function aiTurn(p){
+  ui.status = `${p.name} is thinking…`; render();
+  await sleep(800);
+  const nextCnt = G.players[nextIdx(G.cur)].hand.length;
+  const legal = p.hand.filter(c => playable(p, c));
+  const choose = list => {
+    const counts = {}; COLOURS.forEach(c => counts[c] = 0);
+    p.hand.forEach(c => { if (c.colour) counts[c.colour]++; });
+    const score = c => {
+      if (c.type === 'wild4') return -2;
+      if (c.type === 'wild') return -1;
+      let s = counts[c.colour] * 0.3 + (c.type === 'num' ? c.value / 10 : 0.5);
+      if (c.type !== 'num') s += nextCnt <= 3 ? 3 : 0.8;
+      return s;
+    };
+    return list.slice().sort((a, b) => score(b) - score(a))[0];
+  };
+  let card = legal.length ? choose(legal) : null;
+  if (!card){
+    const got = draw(p, 1);
+    log(`${p.name} drew a card.`); render(); await sleep(500);
+    if (got[0] && playable(p, got[0])) card = got[0];
+    else return;
+  }
+  const colour = card.colour ? null : pickColourAI(p);
+  await playCard(p, card, colour);
+}
+
+function humanTurn(p){
+  ui.mode = 'play'; ui.drew = false; ui.drawnId = null;
+  return (async () => {
+    for (;;){
+      ui.status = ui.drew ? 'Play the card you drew, or pass.' : (p.hand.some(c => playable(p, c)) ? 'Your turn. Play a highlighted card.' : 'No playable card. Draw from the pile.');
+      render();
+      const act = await new Promise(r => { ui.res = r; });
+      ui.res = null;
+      if (G.over || act.t === 'over') return;
+      if (act.t === 'play'){
+        ui.mode = 'wait';
+        const colour = act.card.colour ? null : await pickColourHuman();
+        await playCard(p, act.card, colour);
+        return;
+      }
+      if (act.t === 'draw'){
+        const got = draw(p, 1); ui.drew = true;
+        log('You drew a card.');
+        if (got[0] && playable(p, got[0])) { ui.drawnId = got[0].id; continue; }
+        ui.mode = 'wait'; render(); await sleep(500); return;
+      }
+      if (act.t === 'pass'){ ui.mode = 'wait'; return; }
+    }
+  })();
+}
+
+async function loop(){
+  while (!G.over){
+    const p = G.players[G.cur];
+    if (p.hand.length > 2) p.called = false;
+    if (p.isAI) await aiTurn(p); else await humanTurn(p);
+    if (G.over) break;
+    ui.mode = 'wait';
+    const steps = G.skip ? 2 : 1; G.skip = false;
+    G.cur = nextIdx(G.cur, steps);
+    render();
+  }
+}
+
+/* ---------- rendering ---------- */
+const FACE = {skip:'⊘', reverse:'⇄', draw2:'+2', wild:'W', wild4:'+4'};
+function cardEl(c, cls = '', attrs = ''){
+  const v = c.type === 'num' ? c.value : FACE[c.type];
+  const colour = c.colour || 'wild';
+  return `<div class="card ${colour} ${cls}" ${attrs}><span class="c tl">${v}</span><span class="v">${v}</span><span class="c br">${v}</span></div>`;
+}
+function render(){
+  if (!G) return;
+  const me = G.players[0];
+  document.getElementById('opps').innerHTML = G.players.slice(1).map(p => {
+    const i = G.players.indexOf(p);
+    const backs = Array.from({length:Math.min(p.hand.length, 10)}, () => '<div class="card small back"></div>').join('');
+    return `<div class="opp ${G.cur === i && !G.over ? 'active' : ''}"><b>${p.name}${p.hand.length === 1 ? '<span class="badge">UNO</span>' : ''}</b>
+      <span class="cnt">${p.hand.length} card${p.hand.length === 1 ? '' : 's'}</span><div class="backs">${backs}</div></div>`;
+  }).join('');
+
+  const myTurn = G.cur === 0 && ui.mode === 'play' && !G.over;
+  const canDraw = myTurn && !ui.drew && !me.hand.some(c => playable(me, c));
+  const t = topCard();
+  document.getElementById('table').innerHTML = `
+    <div class="pile"><div class="card back ${canDraw ? '' : ''}" id="drawpile" ${canDraw ? 'data-draw="1"' : ''}><span class="v">UNO</span></div>Draw (${G.deck.length})</div>
+    <div class="pile"><div class="ring ${G.colour}">${cardEl(t)}</div><div>${CN[G.colour]}</div></div>
+    <div id="dir" title="Direction of play">${G.dir === 1 ? '↻' : '↺'}</div>`;
+  document.getElementById('drawpile').classList.toggle('can', canDraw);
+
+  document.getElementById('status').textContent = G.over ? (G.winner === me ? 'You win!' : `${G.winner.name} wins.`) : ui.status;
+  const ctr = [];
+  ctr.push(`<button class="btn uno" data-act="uno" ${me.hand.length <= 2 && !G.over ? '' : 'disabled'}>UNO!</button>`);
+  if (myTurn && ui.drew) ctr.push('<button class="btn" data-act="pass">Pass</button>');
+  if (ui.catchP) ctr.push(`<button class="btn catch" data-act="catch">Catch ${ui.catchP.name}!</button>`);
+  document.getElementById('controls').innerHTML = ctr.join('');
+
+  document.getElementById('melabel').textContent = `Your hand (${me.hand.length})`;
+  const order = {red:0, yellow:1, green:2, blue:3};
+  const sorted = me.hand.slice().sort((a, b) => (a.colour ? order[a.colour] : 9) - (b.colour ? order[b.colour] : 9) || (a.type === 'num' ? a.value : 20) - (b.type === 'num' ? b.value : 20));
+  document.getElementById('hand').innerHTML = sorted.map(c => {
+    let ok = myTurn && playable(me, c) && (!ui.drew || c.id === ui.drawnId);
+    return cardEl(c, `hand ${ok ? 'ok' : (myTurn ? 'no' : '')}`, `data-hid="${c.id}"`);
+  }).join('');
+  renderLog();
+}
+function renderLog(){
+  const el = document.getElementById('log');
+  if (!G || !el) return;
+  el.innerHTML = G.log.slice(-40).map(m => `<div>${m}</div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const opt = t.closest('[data-opt]');
+  if (opt && ui.modal){ const m = ui.modal; ui.modal = null; document.getElementById('modal').classList.remove('on'); m.res(m.options[+opt.dataset.opt].value); return; }
+  if (!G || G.over) return;
+  const me = G.players[0];
+  const hid = t.closest('[data-hid]');
+  if (hid && ui.mode === 'play' && G.cur === 0 && ui.res){
+    const c = me.hand.find(x => x.id === +hid.dataset.hid);
+    if (c && playable(me, c) && (!ui.drew || c.id === ui.drawnId)) ui.res({t:'play', card:c});
+    return;
+  }
+  if (t.closest('[data-draw]') && ui.mode === 'play' && G.cur === 0 && ui.res && !ui.drew) { ui.res({t:'draw'}); return; }
+  const act = t.closest('[data-act]');
+  if (!act) return;
+  switch (act.dataset.act){
+    case 'uno': if (me.hand.length <= 2){ me.called = true; if (me.hand.length === 2) log('You: UNO!'); render(); } break;
+    case 'pass': if (ui.res) ui.res({t:'pass'}); break;
+    case 'catch': if (ui.catchP){ const p = ui.catchP; ui.catchP = null; draw(p, 2); log(`You caught ${p.name}! They drew 2.`); render(); } break;
+  }
+});
+document.getElementById('btn-new').onclick = () => location.reload();
+document.getElementById('btn-help').onclick = () => showModal('How to play', `
+  <p>Be first to empty your hand. Play a card that matches the top card by colour, number or symbol. No match? Draw one, and play it if you can.</p>
+  <p><b>Skip</b> misses the next player. <b>Reverse</b> flips direction. <b>Draw Two</b> makes the next player draw 2 and lose their turn. <b>Wild</b> lets you choose the colour. <b>Wild Draw Four</b> does the same and the next player draws 4, but you can only play it with no card of the current colour.</p>
+  <p>When you are down to one card, press <b>UNO!</b> or you draw 2. If a rival forgets, hit <b>Catch</b> in time and they draw 2.</p>`, [{label:'Got it', value:1}]);
+
+newGame();
+render();
+loop();
+window.__G = () => G;
+</script>
+</body>
+</html>
