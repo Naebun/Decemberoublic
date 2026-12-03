@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wild Run</title>
+<style>
+:root{
+  --bg:#150f28; --bg2:#1f1640; --panel:#241a4a; --panel2:#2e2260; --line:#43357f; --ink:#f3effc; --mute:#a99fd0;
+  --gold:#ffcf4a; --red:#d9372f; --yellow:#f3b61f; --green:#2e9e4f; --blue:#2467c9; --chips:#4aa8ff; --mult:#ff5d73;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0%,var(--bg2),var(--bg));color:var(--ink);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;letter-spacing:.08em;color:var(--gold)}
+header .sp{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+.btn:hover:not(:disabled){border-color:#7d6cd6}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.go{background:#2f8f4e;border-color:#5fd283;font-weight:700}
+.btn.warn{background:#a8402f;border-color:#e57a64;font-weight:700}
+.btn.gold{background:#b8891a;border-color:#ffd55e;color:#1c1300;font-weight:700}
+#wrap{max-width:1040px;margin:0 auto;padding:12px 16px}
+#hud{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+@media (max-width:760px){#hud{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.box h3{margin:0 0 4px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+.big{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.bar{height:12px;background:#120c26;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4aa8ff,#ffcf4a);transition:width .3s}
+.stats{display:flex;gap:18px;flex-wrap:wrap}
+.stats div{min-width:64px}
+.stats span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.stats b{font-size:20px;font-variant-numeric:tabular-nums}
+.boss{color:#ff9f7a}
+.jokers{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;min-height:76px}
+.joker{width:150px;background:var(--panel2);border:1px solid var(--gold);border-radius:10px;padding:6px 8px;font-size:12px;position:relative}
+.joker b{display:block;font-size:13px;color:var(--gold)}
+.joker .cost{position:absolute;top:6px;right:8px;color:var(--mute)}
+.joker.empty{border:1px dashed var(--line);background:transparent;color:var(--mute);display:flex;align-items:center;justify-content:center}
+.joker .btn{margin-top:6px;padding:3px 8px;font-size:12px}
+#arena{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.pile{text-align:center;font-size:12px;color:var(--mute)}
+.ring{padding:5px;border-radius:16px;display:inline-block}
+.ring.red{box-shadow:0 0 0 4px var(--red)} .ring.yellow{box-shadow:0 0 0 4px var(--yellow)}
+.ring.green{box-shadow:0 0 0 4px var(--green)} .ring.blue{box-shadow:0 0 0 4px var(--blue)}
+#chain{display:flex;gap:6px;min-height:112px;align-items:center;flex-wrap:wrap;flex:1;min-width:220px;padding:6px 10px;border:2px dashed var(--line);border-radius:12px;justify-content:center}
+#chain .hint{color:var(--mute);font-size:13px}
+#scorebox{display:flex;align-items:center;gap:8px;font-weight:800;font-size:24px;justify-content:center;margin:8px 0;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.sb{padding:4px 12px;border-radius:8px;min-width:78px;text-align:center}
+.sb.c{background:var(--chips);color:#05233f}.sb.m{background:var(--mult);color:#3d0612}
+.sb.t{background:#120c26;border:1px solid var(--gold);color:var(--gold);min-width:110px}
+#note{text-align:center;color:var(--mute);min-height:22px;font-size:13px}
+#controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+#hand{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:14px 0 6px}
+#log{margin-top:10px;background:rgba(0,0,0,.25);border-radius:10px;padding:8px 12px;height:96px;overflow:auto;font-size:13px;color:var(--mute)}
+
+.card{width:70px;height:102px;border-radius:10px;border:3px solid #fff;position:relative;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:900;user-select:none;flex:0 0 auto;transition:transform .12s,box-shadow .12s}
+.card::before{content:"";position:absolute;width:78%;height:70%;background:#fff;border-radius:50%;transform:rotate(-24deg);opacity:.95}
+.card .v{position:relative;font-size:32px;line-height:1;z-index:1}
+.card .c{position:absolute;font-size:12px;z-index:1}
+.card .c.tl{top:3px;left:6px} .card .c.br{bottom:3px;right:6px;transform:rotate(180deg)}
+.card.red{background:var(--red)} .card.yellow{background:var(--yellow)} .card.green{background:var(--green)} .card.blue{background:var(--blue)}
+.card.red .v{color:var(--red)} .card.yellow .v{color:#b78200} .card.green .v{color:var(--green)} .card.blue .v{color:var(--blue)}
+.card.wild{background:#161616}
+.card.wild::before{background:conic-gradient(var(--red) 0 25%,var(--blue) 0 50%,var(--green) 0 75%,var(--yellow) 0)}
+.card.wild .v{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.card.hand{cursor:pointer}
+.card.hand:hover{transform:translateY(-6px)}
+.card.sel{transform:translateY(-16px);box-shadow:0 0 0 3px var(--gold)}
+.card.debuff{opacity:.45}
+.card .ord{position:absolute;top:-10px;right:-8px;background:var(--gold);color:#1c1300;border-radius:50%;width:22px;height:22px;font-size:12px;display:flex;align-items:center;justify-content:center;z-index:3}
+.card.lit{box-shadow:0 0 0 4px #fff,0 0 18px 6px var(--gold);transform:translateY(-10px)}
+.tag{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#120c26;border:1px solid var(--line);border-radius:8px;font-size:10px;padding:0 5px;z-index:3;white-space:nowrap;color:var(--mute)}
+
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:10px 0}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.item.sold{opacity:.4}
+.item b{color:var(--gold)}
+.item small{color:var(--mute)}
+#modal{position:fixed;inset:0;background:rgba(5,3,14,.75);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#modal.on{display:flex}
+#modal .box{max-width:520px;width:100%;max-height:90vh;overflow:auto}
+#modal h2{margin:0 0 8px;font-size:19px}
+#modal p,#modal li{color:#cfc7ee}
+#modal .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#modal .opts .btn.red{background:var(--red)}#modal .opts .btn.yellow{background:var(--yellow);color:#241a00}
+#modal .opts .btn.green{background:var(--green)}#modal .opts .btn.blue{background:var(--blue)}
+</style>
+</head>
+<body>
+<header>
+  <h1>WILD RUN</h1>
+  <span style="color:var(--mute);font-size:13px">Chain cards. Beat the target. Build jokers.</span>
+  <span class="sp"></span>
+  <button class="btn" id="btn-help">How to play</button>
+  <button class="btn" id="btn-new">New run</button>
+</header>
+<div id="wrap">
+  <div id="hud"></div>
+  <div class="jokers" id="jokers"></div>
+  <div id="stage"></div>
+  <div id="log"></div>
+</div>
+<div id="modal"><div class="box" id="modalbox"></div></div>
+
+<script>
+'use strict';
+/* =============================== config =============================== */
+const params = new URLSearchParams(location.search);
+const SPEED = params.has('speed') ? Math.max(0, parseFloat(params.get('speed'))) : 1;
+const AUTO = params.has('auto');
+const sleep = ms => new Promise(r => setTimeout(r, ms * SPEED));
+const rnd = n => Math.floor(Math.random() * n);
+const COLOURS = ['red','yellow','green','blue'];
+const CN = {red:'Red', yellow:'Yellow', green:'Green', blue:'Blue'};
+const TYPE_CHIPS = {skip:20, reverse:20, draw2:20, wild:30, wild4:40};
+const FACE = {skip:'⊘', reverse:'⇄', draw2:'+2', wild:'W', wild4:'+4'};
+const TNAME = {skip:'Skip', reverse:'Reverse', draw2:'Draw Two', wild:'Wild', wild4:'Wild +4'};
+const TMUL = parseFloat(params.get('tmul') || '1');
+const TARGETS = [250, 550, 1000, 1850, 3300, 6000, 10500, 18000].map(t => Math.round(t * TMUL));
+const BOSS_ROUNDS = [3, 6, 8];
+const MAX_CHAIN = 5, MAX_JOKERS = 5, BASE_PLAYS = 4, BASE_DISCARDS = 3, BASE_HAND = 8, HAND_CAP = 12;
+const TOTAL_ROUNDS = TARGETS.length;
+
+const BOSSES = [
+  {id:'noRed', name:'The Pyre', desc:'Red cards score nothing.'},
+  {id:'noBlue', name:'The Drought', desc:'Blue cards score nothing.'},
+  {id:'short', name:'The Pinch', desc:'Hand size −2.'},
+  {id:'tight', name:'The Fuse', desc:'One play fewer.'},
+  {id:'cold', name:'The Frost', desc:'Wild cards score nothing.'}
+];
+
+/* Jokers: card(c, ctx) fires for each scored card (including retriggers).
+   final(ctx) fires once at the end. link(type) adds to link mult. */
+const isWild = c => c.type === 'wild' || c.type === 'wild4';
+const JOKERS = [
+  {id:'rocket', name:'Red Rocket', cost:5, desc:'Red cards give +4 mult.', card:c => c.colour === 'red' ? {mult:4} : null},
+  {id:'bluechip', name:'Blue Chip', cost:5, desc:'Blue cards give +35 chips.', card:c => c.colour === 'blue' ? {chips:35} : null},
+  {id:'greenm', name:'Green Machine', cost:6, desc:'Green cards give ×1.2 mult.', card:c => c.colour === 'green' ? {x:1.2} : null},
+  {id:'yjacket', name:'Yellow Jacket', cost:5, desc:'Yellow cards give +20 chips and +2 mult.', card:c => c.colour === 'yellow' ? {chips:20, mult:2} : null},
+  {id:'even', name:'Even Steven', cost:5, desc:'Even number cards (0 too) give +4 mult.', card:c => c.type === 'num' && c.value % 2 === 0 ? {mult:4} : null},
+  {id:'odd', name:'Odd Todd', cost:5, desc:'Odd number cards give +30 chips.', card:c => c.type === 'num' && c.value % 2 === 1 ? {chips:30} : null},
+  {id:'zero', name:'Zero Hero', cost:6, desc:'Every 0 card gives ×3 mult.', card:c => c.type === 'num' && c.value === 0 ? {x:3} : null},
+  {id:'skipstone', name:'Skip Stone', cost:6, desc:'Skip cards retrigger the previous card twice.', skipExtra:1},
+  {id:'wildchild', name:'Wild Child', cost:5, desc:'Wild cards give +10 mult.', card:c => isWild(c) ? {mult:10} : null},
+  {id:'bank', name:'Bank Shot', cost:7, desc:'+1 play each round.', plays:1},
+  {id:'dealer', name:"Dealer's Choice", cost:5, desc:'+1 discard each round.', discards:1},
+  {id:'bighands', name:'Big Hands', cost:6, desc:'+2 hand size.', hand:2},
+  {id:'penny', name:'Penny Pincher', cost:5, desc:'Earn $3 extra after each round.', bonus:3},
+  {id:'cruncher', name:'Number Cruncher', cost:7, desc:'×1.5 mult if the chain has two or more number links.', final:ctx => ctx.numLinks >= 2 ? {x:1.5} : null},
+  {id:'twin', name:'Twin Peaks', cost:8, desc:'Number links give +3 extra mult.', link:t => t === 'num' ? {mult:3} : null},
+  {id:'longhaul', name:'Long Haul', cost:7, desc:'Full 5-card chains give ×1.5 mult.', final:ctx => ctx.len >= 5 ? {x:1.5} : null}
+];
+const JBY = Object.fromEntries(JOKERS.map(j => [j.id, j]));
+
+/* =============================== deck =============================== */
+let nextId = 1;
+const mk = (colour, type, value) => ({id:nextId++, colour, type, value});
+function buildDeck(){
+  const d = [];
+  for (const col of COLOURS){
+    d.push(mk(col, 'num', 0));
+    for (let n = 1; n <= 9; n++){ d.push(mk(col, 'num', n)); d.push(mk(col, 'num', n)); }
+    for (const t of ['skip','reverse','draw2']){ d.push(mk(col, t)); d.push(mk(col, t)); }
+  }
+  for (let i = 0; i < 4; i++){ d.push(mk(null, 'wild')); d.push(mk(null, 'wild4')); }
+  return d;
+}
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function cname(c){ return c.type === 'num' ? `${CN[c.colour]} ${c.value}` : (c.colour ? `${CN[c.colour]} ${TNAME[c.type]}` : TNAME[c.type]); }
+function baseChips(c){ return c.type === 'num' ? c.value : TYPE_CHIPS[c.type]; }
+
+/* =============================== scoring =============================== */
+// a may be the pile top, in which case a.chosen means only its colour counts.
+function linkType(a, b){
+  if (!a.chosen && isWild(a)) return 'free';
+  if (isWild(b)) return 'free';
+  if (!a.chosen && a.type === b.type && (a.type !== 'num' || a.value === b.value)) return 'num';
+  if (a.colour && a.colour === b.colour) return 'col';
+  return null;
+}
+function validChain(chain){
+  for (let i = 1; i < chain.length; i++) if (!linkType(chain[i - 1], chain[i])) return false;
+  return chain.length > 0 && chain.length <= MAX_CHAIN;
+}
+function debuffed(c, boss){
+  if (!boss) return false;
+  if (boss === 'noRed') return c.colour === 'red';
+  if (boss === 'noBlue') return c.colour === 'blue';
+  if (boss === 'cold') return isWild(c);
+  return false;
+}
+
+function scoreChain(chain, top, handLeft, jokers, boss){
+  let chips = 0, mult = 1, draws = 0;
+  const steps = [];
+  const js = jokers.map(id => JBY[id]);
+  const retrig = 1 + js.reduce((s, j) => s + (j.skipExtra || 0), 0);
+  const snap = (label, idx) => steps.push({idx, label, chips, mult:Math.round(mult * 100) / 100});
+
+  const applyCard = (c, idx, label, allowRetrig) => {
+    if (debuffed(c, boss)){ snap(`${cname(c)} is debuffed`, idx); return; }
+    chips += baseChips(c);
+    let lab = `${cname(c)} +${baseChips(c)} chips`;
+    if (c.type === 'reverse'){ mult += 3; lab += ', +3 mult'; }
+    if (c.type === 'draw2'){ mult += 4; draws += 1; lab += ', +4 mult, draw 1'; }
+    if (c.type === 'wild4'){ mult *= 1.5; draws += 2; lab += ', ×1.5 mult, draw 2'; }
+    for (const j of js){
+      if (!j.card) continue;
+      const r = j.card(c);
+      if (!r) continue;
+      if (r.chips){ chips += r.chips; lab += `, ${j.name} +${r.chips}`; }
+      if (r.mult){ mult += r.mult; lab += `, ${j.name} +${r.mult} mult`; }
+      if (r.x){ mult *= r.x; lab += `, ${j.name} ×${r.x}`; }
+    }
+    snap(lab, idx);
+    if (allowRetrig && c.type === 'skip' && idx > 0){
+      const prev = chain[idx - 1];
+      for (let k = 0; k < retrig; k++) applyCard(prev, idx - 1, `Retrigger ${cname(prev)}`, false);
+    }
+  };
+
+  let numLinks = 0;
+  chain.forEach((c, i) => {
+    const prev = i === 0 ? top : chain[i - 1];
+    const lt = prev ? linkType(prev, c) : null;
+    if (lt){
+      let add = lt === 'num' ? 3 : 1;
+      for (const j of js) if (j.link){ const r = j.link(lt); if (r) add += r.mult; }
+      mult += add; if (lt === 'num') numLinks++;
+      snap(`${lt === 'num' ? 'Number' : lt === 'free' ? 'Wild' : 'Colour'} link +${add} mult`, i);
+    }
+    applyCard(c, i, '', true);
+  });
+
+  const cols = new Set(chain.filter(c => c.colour).map(c => c.colour));
+  if (cols.size === 4){ mult *= 2; snap('Rainbow chain ×2 mult', -1); }
+  if (chain.length >= 4 && cols.size === 1){ mult *= 2; snap('Flush (one colour) ×2 mult', -1); }
+  const ctx = {handLeft, len:chain.length, numLinks};
+  for (const j of js) if (j.final){ const r = j.final(ctx); if (r && r.x){ mult *= r.x; snap(`${j.name} ×${r.x} mult`, -1); } }
+  return {total:Math.floor(chips * mult), chips, mult, draws, steps};
+}
+
+/* =============================== run state =============================== */
+let run = null, R = null;
+const ui = {sel:[], phase:'play', lit:-1, scoreView:null, modal:null, busy:false, note:''};
+const logs = [];
+function log(m){ logs.push(m); if (logs.length > 80) logs.shift(); const el = document.getElementById('log'); el.innerHTML = logs.slice(-30).map(x => `<div>${x}</div>`).join(''); el.scrollTop = el.scrollHeight; }
+
+function newRun(){
+  const bosses = {};
+  BOSS_ROUNDS.forEach(r => bosses[r] = BOSSES[rnd(BOSSES.length)]);
+  run = {round:0, money:4, jokers:[], deck:buildDeck(), bosses, best:0, over:false, won:false, shop:null};
+  logs.length = 0;
+  log('A new run begins. Clear all 8 rounds.');
+  startRound();
+}
+function jsum(key){ return run.jokers.reduce((s, id) => s + (JBY[id][key] || 0), 0); }
+
+function startRound(){
+  run.round++;
+  const bossObj = run.bosses[run.round] || null;
+  const boss = bossObj ? bossObj.id : null;
+  let plays = BASE_PLAYS + jsum('plays'), discards = BASE_DISCARDS + jsum('discards'), handSize = BASE_HAND + jsum('hand');
+  if (boss === 'short') handSize -= 2;
+  if (boss === 'tight') plays -= 1;
+  R = {target:TARGETS[run.round - 1], bossObj, boss, score:0, plays, discards, handSize, draw:shuffle(run.deck.slice()), disc:[], hand:[], top:null, over:false};
+  const i = R.draw.findIndex(c => c.type === 'num');
+  const first = R.draw.splice(i, 1)[0];
+  R.top = {colour:first.colour, type:first.type, value:first.value};
+  drawTo(R.handSize);
+  ui.sel = []; ui.phase = 'play'; ui.scoreView = null; ui.lit = -1; ui.note = bossObj ? `${bossObj.name}: ${bossObj.desc}` : '';
+  log(`Round ${run.round}: score ${R.target}${bossObj ? ' (boss: ' + bossObj.name + ')' : ''}.`);
+  render();
+  if (AUTO) botPlay();
+}
+function drawOne(){
+  if (!R.draw.length){ R.draw = shuffle(R.disc); R.disc = []; }
+  if (R.draw.length) R.hand.push(R.draw.pop());
+}
+function drawTo(n){ while (R.hand.length < n && (R.draw.length || R.disc.length)) drawOne(); }
+
+function selCards(){ return ui.sel.map(id => R.hand.find(c => c.id === id)).filter(Boolean); }
+
+/* =============================== actions =============================== */
+async function playChain(chainIds, pickColour){
+  if (ui.busy || ui.phase !== 'play') return;
+  const chain = chainIds.map(id => R.hand.find(c => c.id === id)).filter(Boolean);
+  if (!validChain(chain) || R.plays <= 0) return;
+  ui.busy = true;
+  const handLeft = R.hand.length - chain.length;
+  const res = scoreChain(chain, R.top, handLeft, run.jokers, R.boss);
+  ui.phase = 'scoring';
+  // animate
+  for (const s of res.steps){
+    ui.lit = s.idx; ui.scoreView = {chips:s.chips, mult:s.mult, total:null, label:s.label};
+    render(); await sleep(s.label ? 380 : 380);
+  }
+  ui.scoreView = {chips:res.chips, mult:Math.round(res.mult * 100) / 100, total:res.total, label:`Scored ${res.total}`};
+  ui.lit = -1; render(); await sleep(450);
+  R.score += res.total; R.plays--;
+  run.best = Math.max(run.best, res.total);
+  log(`Chain of ${chain.length} (${chain.map(cname).join(' → ')}) scored ${res.total}.`);
+  // move cards
+  for (const c of chain){ R.hand.splice(R.hand.indexOf(c), 1); R.disc.push(c); }
+  const last = chain[chain.length - 1];
+  if (isWild(last)){
+    const col = pickColour ? pickColour() : await askColour();
+    R.top = {colour:col, type:last.type, value:undefined, chosen:true};
+  } else R.top = {colour:last.colour, type:last.type, value:last.value};
+  drawTo(Math.max(R.hand.length, R.handSize));
+  for (let k = 0; k < res.draws && R.hand.length < HAND_CAP; k++) drawOne();
+  ui.sel = []; ui.busy = false; ui.phase = 'play'; ui.scoreView = {chips:res.chips, mult:Math.round(res.mult * 100) / 100, total:res.total, label:`Scored ${res.total}`};
+  if (R.score >= R.target){ await winRound(); return; }
+  if (R.plays <= 0){ loseRun(); return; }
+  render();
+  if (AUTO) botPlay();
+}
+function discardSel(ids){
+  if (ui.busy || ui.phase !== 'play' || R.discards <= 0) return;
+  const cards = ids.map(id => R.hand.find(c => c.id === id)).filter(Boolean);
+  if (!cards.length || cards.length > 5) return;
+  for (const c of cards){ R.hand.splice(R.hand.indexOf(c), 1); R.disc.push(c); }
+  R.discards--;
+  drawTo(R.handSize);
+  ui.sel = [];
+  log(`Discarded ${cards.length} card${cards.length > 1 ? 's' : ''}.`);
+  render();
+}
+async function winRound(){
+  const bonus = jsum('bonus');
+  const reward = 4 + R.plays + bonus + (R.bossObj ? 3 : 0);
+  run.money += reward;
+  log(`Round cleared! +$${reward} ($4 base, $${R.plays} for unused plays${bonus ? ', $' + bonus + ' jokers' : ''}${R.bossObj ? ', $3 boss' : ''}).`);
+  if (run.round >= TOTAL_ROUNDS){ run.over = true; run.won = true; ui.phase = 'over'; render(); showEnd(true); return; }
+  ui.phase = 'shop'; makeShop(); render();
+  if (AUTO) botShop();
+}
+function loseRun(){
+  run.over = true; run.won = false; ui.phase = 'over';
+  log(`Out of plays on round ${run.round}. The run ends.`);
+  render(); showEnd(false);
+}
+function showEnd(won){
+  window.__done = {won, round:run.round, best:run.best, jokers:run.jokers.slice()};
+  if (AUTO) return;
+  setTimeout(() => showModal(won ? 'Run complete!' : `Run over on round ${run.round}`,
+    `<p>${won ? 'You cleared all ' + TOTAL_ROUNDS + ' rounds.' : 'You needed ' + R.target + ' and scored ' + R.score + '.'} Best single chain: <b>${run.best}</b>.</p>`,
+    [{label:'New run', value:1, cls:'go'}]).then(() => location.reload()), 300 * SPEED + 50);
+}
+
+/* =============================== shop =============================== */
+function makeShop(){
+  const owned = new Set(run.jokers);
+  const pool = shuffle(JOKERS.filter(j => !owned.has(j.id)));
+  run.shop = {
+    jokers:pool.slice(0, 3).map(j => ({id:j.id, sold:false})),
+    packs:[
+      {id:'wilds', name:'Wild Pack', cost:4, desc:'Add 2 Wild cards to your deck.', sold:false},
+      {id:'actions', name:'Action Pack', cost:4, desc:'Add 3 random coloured action cards.', sold:false},
+      {id:'colour', name:'Colour Pack', cost:3, desc:'', sold:false, colour:COLOURS[rnd(4)]}
+    ],
+    reroll:2
+  };
+  run.shop.packs[2].desc = `Add 4 random ${CN[run.shop.packs[2].colour]} number cards.`;
+}
+function buyJoker(i){
+  const s = run.shop.jokers[i]; const j = JBY[s.id];
+  if (s.sold || run.money < j.cost || run.jokers.length >= MAX_JOKERS) return false;
+  run.money -= j.cost; s.sold = true; run.jokers.push(j.id); log(`Bought ${j.name}.`); render(); return true;
+}
+function sellJoker(i){
+  const j = JBY[run.jokers[i]]; if (!j) return;
+  run.money += Math.floor(j.cost / 2); run.jokers.splice(i, 1); log(`Sold ${j.name}.`); render();
+}
+function buyPack(i){
+  const p = run.shop.packs[i];
+  if (p.sold || run.money < p.cost) return false;
+  run.money -= p.cost; p.sold = true;
+  if (p.id === 'wilds'){ run.deck.push(mk(null, 'wild'), mk(null, 'wild')); }
+  if (p.id === 'actions'){ for (let k = 0; k < 3; k++) run.deck.push(mk(COLOURS[rnd(4)], ['skip','reverse','draw2'][rnd(3)])); }
+  if (p.id === 'colour'){ for (let k = 0; k < 4; k++) run.deck.push(mk(p.colour, 'num', 1 + rnd(9))); }
+  log(`Bought ${p.name}. Deck is now ${run.deck.length} cards.`); render(); return true;
+}
+function rerollShop(){
+  if (run.money < run.shop.reroll) return false;
+  run.money -= run.shop.reroll; run.shop.reroll++;
+  const owned = new Set(run.jokers);
+  const pool = shuffle(JOKERS.filter(j => !owned.has(j.id)));
+  run.shop.jokers = pool.slice(0, 3).map(j => ({id:j.id, sold:false}));
+  render(); return true;
+}
+function leaveShop(){ startRound(); }
+
+/* =============================== modal =============================== */
+function showModal(title, body, options){
+  return new Promise(res => {
+    document.getElementById('modalbox').innerHTML = `<h2>${title}</h2>${body}<div class="opts">${
+      options.map((o, i) => `<button class="btn ${o.cls || ''}" data-opt="${i}">${o.label}</button>`).join('')}</div>`;
+    document.getElementById('modal').classList.add('on');
+    ui.modal = {options, res};
+  });
+}
+function askColour(){ return showModal('Choose a colour', '<p>Your chain ended on a Wild. Name the colour the next chain starts from.</p>', COLOURS.map(c => ({label:CN[c], value:c, cls:c}))); }
+
+/* =============================== bot (for testing and ?auto) =============================== */
+function bestChain(hand, top, jokers, boss){
+  let best = null, nodes = 0;
+  const used = new Set();
+  const sorted = hand.slice().sort((a, b) => baseChips(b) - baseChips(a));
+  const dfs = seq => {
+    if (nodes++ > 9000) return;
+    if (seq.length){
+      const s = scoreChain(seq, top, hand.length - seq.length, jokers, boss).total;
+      if (!best || s > best.total) best = {seq:seq.slice(), total:s};
+    }
+    if (seq.length >= MAX_CHAIN) return;
+    for (const c of sorted){
+      if (used.has(c.id)) continue;
+      if (seq.length && !linkType(seq[seq.length - 1], c)) continue;
+      used.add(c.id); seq.push(c); dfs(seq); seq.pop(); used.delete(c.id);
+    }
+  };
+  dfs([]);
+  return best;
+}
+function botColour(){
+  const counts = {}; COLOURS.forEach(c => counts[c] = 0);
+  R.hand.forEach(c => { if (c.colour) counts[c.colour]++; });
+  return COLOURS.slice().sort((a, b) => counts[b] - counts[a])[0];
+}
+async function botPlay(){
+  await sleep(250);
+  if (run.over || ui.phase !== 'play' || ui.busy) return;
+  const need = R.target - R.score;
+  let best = bestChain(R.hand, R.top, run.jokers, R.boss);
+  // use discards to dig for something stronger when behind the pace
+  if (R.discards > 0 && R.plays > 0 && best && best.total < need / R.plays){
+    const inChain = new Set(best.seq.map(c => c.id));
+    const junk = R.hand.filter(c => !inChain.has(c.id)).sort((a, b) => baseChips(a) - baseChips(b)).slice(0, 5);
+    if (junk.length >= 2){ discardSel(junk.map(c => c.id)); return botPlay(); }
+  }
+  if (!best) { loseRun(); return; }
+  await playChain(best.seq.map(c => c.id), botColour);
+}
+async function botShop(){
+  await sleep(200);
+  const affordable = () => run.shop.jokers.map((s, i) => ({s, i, j:JBY[s.id]})).filter(o => !o.s.sold && o.j.cost <= run.money);
+  while (run.jokers.length < MAX_JOKERS){
+    const opts = affordable();
+    if (!opts.length) break;
+    buyJoker(opts[rnd(opts.length)].i);
+  }
+  for (let i = 0; i < 3; i++) if (run.money >= 4 + 0 && !run.shop.packs[i].sold && run.shop.packs[i].cost <= run.money) buyPack(i);
+  leaveShop();
+}
+
+/* =============================== rendering =============================== */
+function cardEl(c, cls = '', attrs = '', extra = ''){
+  const v = c.type === 'num' ? c.value : FACE[c.type];
+  return `<div class="card ${c.colour || 'wild'} ${cls}" ${attrs}><span class="c tl">${v}</span><span class="v">${v}</span><span class="c br">${v}</span>${extra}</div>`;
+}
+function render(){
+  if (!run) return;
+  const pct = R ? Math.min(100, Math.round(R.score / R.target * 100)) : 0;
+  document.getElementById('hud').innerHTML = `
+    <div class="box"><h3>Round ${run.round} of ${TOTAL_ROUNDS}${R && R.bossObj ? ` <span class="boss">· Boss: ${R.bossObj.name}</span>` : ''}</h3>
+      <div class="big">${R.score} <span style="color:var(--mute);font-size:16px">/ ${R.target}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${R.bossObj ? `<div class="boss" style="font-size:13px;margin-top:4px">${R.bossObj.desc}</div>` : ''}</div>
+    <div class="box"><h3>Resources</h3><div class="stats">
+      <div><span>Plays</span><b>${R.plays}</b></div><div><span>Discards</span><b>${R.discards}</b></div>
+      <div><span>Money</span><b style="color:var(--gold)">$${run.money}</b></div><div><span>Deck</span><b>${run.deck.length}</b></div></div></div>`;
+
+  const jEls = run.jokers.map((id, i) => {
+    const j = JBY[id];
+    return `<div class="joker"><b>${j.name}</b><span class="cost">$${j.cost}</span>${j.desc}${ui.phase === 'shop' ? `<br><button class="btn" data-sell="${i}">Sell $${Math.floor(j.cost / 2)}</button>` : ''}</div>`;
+  });
+  while (jEls.length < MAX_JOKERS) jEls.push('<div class="joker empty">Joker slot</div>');
+  document.getElementById('jokers').innerHTML = jEls.join('');
+
+  const stage = document.getElementById('stage');
+  if (ui.phase === 'shop') stage.innerHTML = shopHTML();
+  else if (ui.phase === 'over') stage.innerHTML = `<div class="box" style="text-align:center"><div class="big">${run.won ? 'Run complete' : 'Run over'}</div><p>Best chain ${run.best}.</p><button class="btn go" onclick="location.reload()">New run</button></div>`;
+  else stage.innerHTML = playHTML();
+}
+
+function playHTML(){
+  const chain = selCards();
+  const scoring = ui.phase === 'scoring';
+  const valid = validChain(chain);
+  let view = ui.scoreView;
+  let note = ui.note;
+  if (!scoring && chain.length){
+    if (valid){
+      const r = scoreChain(chain, R.top, R.hand.length - chain.length, run.jokers, R.boss);
+      view = {chips:r.chips, mult:Math.round(r.mult * 100) / 100, total:r.total, label:'Preview'};
+      note = chain.length + ' card chain. Preview score shown.';
+    } else {
+      view = {chips:0, mult:0, total:0, label:'Invalid'};
+      note = 'Every card must match the one before by colour, number or symbol (Wilds match anything), with at most 5 cards.';
+    }
+  } else if (scoring && view) note = view.label;
+  if (!view) view = {chips:0, mult:0, total:0, label:''};
+  const topCard = {colour:R.top.colour, type:R.top.type === 'wild4' ? 'wild' : R.top.type, value:R.top.value};
+  const topEl = R.top.chosen
+    ? `<div class="ring ${R.top.colour}"><div class="card ${R.top.colour}"><span class="v" style="color:#fff">●</span></div></div>`
+    : `<div class="ring ${R.top.colour}">${cardEl(topCard)}</div>`;
+  const chainEls = chain.length
+    ? chain.map((c, i) => cardEl(c, `${debuffed(c, R.boss) ? 'debuff' : ''} ${ui.lit === i ? 'lit' : ''}`, `data-cid="${c.id}"`, `<span class="ord">${i + 1}</span>`)).join('')
+    : '<span class="hint">Click up to 5 cards in the order you want to chain them</span>';
+  const order = {red:0, yellow:1, green:2, blue:3};
+  const handCards = R.hand.filter(c => !ui.sel.includes(c.id)).sort((a, b) => (a.colour ? order[a.colour] : 9) - (b.colour ? order[b.colour] : 9) || (a.type === 'num' ? a.value : 20) - (b.type === 'num' ? b.value : 20));
+  const canPlay = !scoring && valid && R.plays > 0 && !ui.busy;
+  const canDisc = !scoring && chain.length > 0 && chain.length <= 5 && R.discards > 0 && !ui.busy;
+  // schedule note and controls render
+  return `
+    <div id="arena">
+      <div class="pile">${topEl}<div>${R.top.chosen ? 'Chosen ' + CN[R.top.colour] : 'Pile top'}</div></div>
+      <div id="chain">${chainEls}</div>
+    </div>
+    <div id="scorebox"><span class="sb c">${view.chips}</span>×<span class="sb m">${view.mult}</span>=<span class="sb t">${view.total === null ? '…' : view.total}</span></div>
+    <div id="note">${note || ''}</div>
+    <div id="controls">
+      <button class="btn go" data-act="play" ${canPlay ? '' : 'disabled'}>Play chain</button>
+      <button class="btn warn" data-act="discard" ${canDisc ? '' : 'disabled'}>Discard (${R.discards} left)</button>
+      <button class="btn" data-act="clear" ${chain.length && !scoring ? '' : 'disabled'}>Clear</button>
+    </div>
+    <div id="hand">${handCards.map(c => cardEl(c, `hand ${debuffed(c, R.boss) ? 'debuff' : ''}`, `data-hid="${c.id}"`)).join('')}</div>
+    <div style="text-align:center;color:var(--mute);font-size:12px">Draw pile ${R.draw.length}</div>`;
+}
+function shopHTML(){
+  const s = run.shop;
+  const jokerItems = s.jokers.map((o, i) => {
+    const j = JBY[o.id];
+    const dis = o.sold || run.money < j.cost || run.jokers.length >= MAX_JOKERS;
+    return `<div class="item ${o.sold ? 'sold' : ''}"><b>${j.name}</b><span>${j.desc}</span><small>Joker${run.jokers.length >= MAX_JOKERS && !o.sold ? ' · slots full, sell one' : ''}</small>
+      <button class="btn gold" data-buyj="${i}" ${dis ? 'disabled' : ''}>${o.sold ? 'Sold' : 'Buy $' + j.cost}</button></div>`;
+  }).join('');
+  const packItems = s.packs.map((p, i) => `<div class="item ${p.sold ? 'sold' : ''}"><b>${p.name}</b><span>${p.desc}</span><small>Deck card pack</small>
+      <button class="btn gold" data-buyp="${i}" ${p.sold || run.money < p.cost ? 'disabled' : ''}>${p.sold ? 'Sold' : 'Buy $' + p.cost}</button></div>`).join('');
+  return `<div class="box"><h3>Shop · Round ${run.round} cleared</h3><div class="big" style="color:var(--gold)">$${run.money}</div></div>
+    <div class="shop">${jokerItems}${packItems}</div>
+    <div id="controls"><button class="btn" data-act="reroll" ${run.money < s.reroll ? 'disabled' : ''}>Reroll jokers ($${s.reroll})</button>
+      <button class="btn go" data-act="next">Next round</button></div>`;
+}
+
+/* =============================== input =============================== */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const opt = t.closest('[data-opt]');
+  if (opt && ui.modal){ const m = ui.modal; ui.modal = null; document.getElementById('modal').classList.remove('on'); m.res(m.options[+opt.dataset.opt].value); return; }
+  if (!run || AUTO) return;
+  const hid = t.closest('[data-hid]');
+  if (hid && ui.phase === 'play' && !ui.busy){ ui.sel.push(+hid.dataset.hid); render(); return; }
+  const cid = t.closest('[data-cid]');
+  if (cid && ui.phase === 'play' && !ui.busy){ const id = +cid.dataset.cid; ui.sel = ui.sel.filter(x => x !== id); render(); return; }
+  const sj = t.closest('[data-sell]'); if (sj && ui.phase === 'shop'){ sellJoker(+sj.dataset.sell); return; }
+  const bj = t.closest('[data-buyj]'); if (bj){ buyJoker(+bj.dataset.buyj); return; }
+  const bp = t.closest('[data-buyp]'); if (bp){ buyPack(+bp.dataset.buyp); return; }
+  const act = t.closest('[data-act]');
+  if (!act) return;
+  switch (act.dataset.act){
+    case 'play': playChain(ui.sel.slice()); break;
+    case 'discard': discardSel(ui.sel.slice()); break;
+    case 'clear': ui.sel = []; render(); break;
+    case 'reroll': rerollShop(); break;
+    case 'next': leaveShop(); break;
+  }
+});
+document.getElementById('btn-new').onclick = () => location.reload();
+document.getElementById('btn-help').onclick = () => showModal('How to play Wild Run', `
+  <p>Score enough points each round to move on. You have a limited number of <b>plays</b> and <b>discards</b>. Clear all ${TOTAL_ROUNDS} rounds to win the run.</p>
+  <ul>
+    <li><b>Chain:</b> click cards in order. Each card must match the one before by colour, number or symbol. Wilds match anything.</li>
+    <li><b>Score = chips × mult.</b> Chains hold up to ${MAX_CHAIN} cards. Cards add chips (number value, 20 for actions, 30 for Wild, 40 for Wild +4). Every link between cards adds mult: +1 for a colour match, +3 for a number or symbol match. Matching the pile top counts as a link too.</li>
+    <li><b>Actions:</b> Skip retriggers the card before it. Reverse gives +3 mult. Draw Two gives +4 mult and draws a card. Wild +4 gives ×1.5 mult and draws two.</li>
+    <li><b>Bonuses:</b> a chain with all four colours gives ×2. A flush (4+ cards of one colour, Wilds allowed) also gives ×2.</li>
+    <li><b>Shop:</b> after each round spend money on jokers (up to ${MAX_JOKERS}) that change your scoring, or card packs that reshape your deck.</li>
+    <li><b>Bosses:</b> rounds 3, 6 and 8 have a handicap.</li>
+  </ul><p>First-pass numbers, not yet balanced by real play.</p>`, [{label:'Got it', value:1, cls:'go'}]);
+
+newRun();
+window.__run = () => run;
+window.__R = () => R;
+</script>
+</body>
+</html>
