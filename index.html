@@ -3,798 +3,369 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spellshed</title>
+<title>Uno Clone</title>
 <style>
 :root{
-  --bg:#0f1420; --panel:#171e2e; --panel2:#1e2740; --ink:#e8ecf5; --mute:#8d97b0; --line:#2b3654;
-  --red:#e5484d; --blue:#3b82f6; --green:#2fa05f; --yellow:#f2b705;
+  --felt:#0e4d3f; --felt2:#0a3a30; --ink:#f4f7f5; --mute:#a8c4bb; --line:rgba(255,255,255,.14);
+  --red:#d9372f; --yellow:#f3b61f; --green:#2e9e4f; --blue:#2467c9; --panel:rgba(0,0,0,.28);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 40%,var(--felt),var(--felt2));color:var(--ink);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh}
 button{font:inherit;color:inherit;cursor:pointer}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
-header h1{font-size:18px;margin:0;letter-spacing:.04em}
+header h1{font-size:18px;margin:0;letter-spacing:.06em}
 header .sp{flex:1}
-.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
-.btn:hover:not(:disabled){border-color:#4a5b8f}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn.primary{background:#3358d6;border-color:#4d73f0}
-#layout{display:grid;grid-template-columns:1fr 290px;gap:12px;padding:12px 16px;max-width:1280px;margin:0 auto}
-@media (max-width:900px){#layout{grid-template-columns:1fr;padding:10px 16px}}
-.zone{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
-.zhead{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
-.zhead b{font-size:14px}
-.meter{flex:1;min-width:120px;max-width:260px;height:10px;background:#0c101a;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
-.meter i{display:block;height:100%;background:linear-gradient(90deg,#2fa05f,#f2b705 65%,#e5484d)}
-.meter-txt{font-size:12px;color:var(--mute)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;min-height:30px}
-.label{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:6px 0 3px}
-.empty{color:var(--mute);font-size:13px;padding:6px 0}
+.btn{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+.btn:hover:not(:disabled){background:rgba(255,255,255,.2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.uno{background:#d9372f;border-color:#ff8f87;font-weight:800;letter-spacing:.06em}
+.btn.catch{background:#f3b61f;color:#241a00;border-color:#ffe08a;font-weight:800}
+#wrap{max-width:1000px;margin:0 auto;padding:12px 16px}
+#opps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.opp{background:var(--panel);border:2px solid transparent;border-radius:12px;padding:8px 12px;min-width:150px;text-align:center}
+.opp.active{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.35)}
+.opp b{display:block}
+.opp .cnt{color:var(--mute);font-size:13px}
+.opp .backs{display:flex;justify-content:center;margin-top:6px;min-height:36px}
+.opp .backs .card{margin-left:-14px}
+.opp .backs .card:first-child{margin-left:0}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:6px;font-size:11px;font-weight:800;padding:0 6px;margin-left:6px}
+#table{display:flex;align-items:center;justify-content:center;gap:28px;padding:22px 0;flex-wrap:wrap}
+.pile{text-align:center;color:var(--mute);font-size:12px}
+.pile .card{margin:0 auto 6px}
+#drawpile.can{cursor:pointer;box-shadow:0 0 0 3px #fff}
+.ring{padding:6px;border-radius:18px;display:inline-block}
+.ring.red{box-shadow:0 0 0 5px var(--red)} .ring.yellow{box-shadow:0 0 0 5px var(--yellow)}
+.ring.green{box-shadow:0 0 0 5px var(--green)} .ring.blue{box-shadow:0 0 0 5px var(--blue)}
+#dir{font-size:26px;color:var(--mute)}
+#status{text-align:center;min-height:48px;margin-bottom:6px}
+#controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;min-height:38px}
+#hand{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:14px 0 8px}
+.me-label{text-align:center;color:var(--mute);font-size:13px}
 
-/* cards */
-.card{width:66px;height:94px;border-radius:9px;border:2px solid rgba(255,255,255,.55);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  font-weight:800;color:#fff;user-select:none;flex:0 0 auto;transition:transform .12s, box-shadow .12s}
-.card .big{font-size:30px;line-height:1}
-.card .big.act{font-size:26px}
-.card .nm{font-size:10px;font-weight:700;letter-spacing:.03em;margin-top:3px;text-transform:uppercase}
-.card .corner{position:absolute;top:3px;left:6px;font-size:11px}
-.card.red{background:linear-gradient(160deg,#f0666a,#b8282d)}
-.card.blue{background:linear-gradient(160deg,#5b9bff,#2559b8)}
-.card.green{background:linear-gradient(160deg,#47bd7a,#1d7040)}
-.card.yellow{background:linear-gradient(160deg,#ffd13d,#c18f00);color:#2b2100}
-.card.wild{background:conic-gradient(from 45deg,#e5484d,#f2b705,#2fa05f,#3b82f6,#e5484d)}
-.card.wild .big,.card.wild .nm{text-shadow:0 1px 3px rgba(0,0,0,.7)}
-.card.back{background:repeating-linear-gradient(45deg,#26335a,#26335a 6px,#1c2644 6px,#1c2644 12px);border-color:#4a5b8f}
-.card.small{width:34px;height:48px;border-width:1px}
-.card.hand{cursor:pointer}
-.card.hand:hover{transform:translateY(-6px)}
-.card.hand.sel{transform:translateY(-12px);box-shadow:0 0 0 3px #fff}
-.card.hand.playable{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
-.card.hand.dim{opacity:.55}
-#hand{padding-top:14px}
+.card{width:74px;height:108px;border-radius:10px;border:3px solid #fff;position:relative;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:900;user-select:none;flex:0 0 auto;transition:transform .12s,box-shadow .12s}
+.card::before{content:"";position:absolute;width:78%;height:70%;background:#fff;border-radius:50%;transform:rotate(-24deg);opacity:.95}
+.card .v{position:relative;font-size:34px;line-height:1;z-index:1}
+.card .c{position:absolute;font-size:13px;z-index:1;color:#fff}
+.card .c.tl{top:3px;left:6px} .card .c.br{bottom:3px;right:6px;transform:rotate(180deg)}
+.card.red{background:var(--red)} .card.yellow{background:var(--yellow)} .card.green{background:var(--green)} .card.blue{background:var(--blue)}
+.card.red .v{color:var(--red)} .card.yellow .v{color:#b78200} .card.green .v{color:var(--green)} .card.blue .v{color:var(--blue)}
+.card.wild{background:#161616}
+.card.wild::before{background:conic-gradient(var(--red) 0 25%,var(--blue) 0 50%,var(--green) 0 75%,var(--yellow) 0);}
+.card.wild .v{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.card.back{background:#181818;border-color:#fff}
+.card.back::before{background:var(--red);width:80%;height:56%}
+.card.back .v{font-size:14px;color:#fff;letter-spacing:.04em}
+.card.small{width:28px;height:40px;border-width:2px;border-radius:6px}
+.card.small::before,.card.small .v{display:none}
+.card.hand{cursor:default}
+.card.hand.ok{cursor:pointer;box-shadow:0 0 0 3px rgba(255,255,255,.7)}
+.card.hand.ok:hover{transform:translateY(-10px)}
+.card.hand.no{opacity:.5}
 
-.creature{width:78px;height:84px;border-radius:9px;border:2px solid rgba(255,255,255,.55);padding:4px;position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-weight:700}
-.creature.red{background:linear-gradient(160deg,#f0666a,#b8282d)}
-.creature.blue{background:linear-gradient(160deg,#5b9bff,#2559b8)}
-.creature.green{background:linear-gradient(160deg,#47bd7a,#1d7040)}
-.creature.yellow{background:linear-gradient(160deg,#ffd13d,#c18f00);color:#2b2100}
-.creature .cn{font-size:11px;opacity:.9}
-.creature .pt{font-size:20px;font-weight:800}
-.creature .kw{font-size:10px;text-transform:uppercase;letter-spacing:.05em}
-.creature .tag{position:absolute;top:-8px;right:-6px;background:#0c101a;border:1px solid var(--line);color:#fff;border-radius:8px;font-size:10px;padding:0 5px}
-.creature.sick{filter:saturate(.45)}
-.creature.pick{cursor:pointer}
-.creature.bsel{box-shadow:0 0 0 3px #fff}
-.creature.atk{box-shadow:0 0 0 3px #ff9f43;cursor:default}
-.creature.atk.tgt{cursor:pointer}
-.creature .blk{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:#fff;color:#111;border-radius:8px;font-size:10px;padding:0 6px;white-space:nowrap}
-
-.mana{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.6);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
-.mana.red{background:var(--red)} .mana.blue{background:var(--blue)} .mana.green{background:var(--green)} .mana.yellow{background:var(--yellow);color:#2b2100} .mana.wild{background:#666}
-.mana.tapped{opacity:.3}
-
-#mid{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.pile{text-align:center;font-size:12px;color:var(--mute)}
-.topwrap{position:relative;padding:5px;border-radius:14px}
-.topwrap.red{box-shadow:0 0 0 4px var(--red)} .topwrap.blue{box-shadow:0 0 0 4px var(--blue)} .topwrap.green{box-shadow:0 0 0 4px var(--green)} .topwrap.yellow{box-shadow:0 0 0 4px var(--yellow)}
-#statuswrap{flex:1;min-width:200px}
-#status{font-size:15px;margin-bottom:8px;min-height:44px}
-#actions{display:flex;gap:8px;flex-wrap:wrap}
-#cardbar{margin-top:8px;font-size:13px;color:var(--mute);min-height:20px}
-#cardbar .btn{margin-right:6px;margin-top:4px;color:var(--ink)}
-
-#log{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;height:calc(100vh - 90px);min-height:280px;max-height:760px;overflow:auto;font-size:13px;position:sticky;top:10px}
-@media (max-width:900px){#log{position:static;height:200px}}
-#log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04)}
-#log .turn{color:#9db3ff;font-weight:700;margin-top:6px}
-#log .bad{color:#ff8a8a}
-#log h3{margin:0 0 6px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
-
-#modal{position:fixed;inset:0;background:rgba(5,8,15,.72);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 #modal.on{display:flex}
-#modal .box{background:var(--panel);border:1px solid #3b4a78;border-radius:14px;padding:18px 20px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+#modal .box{background:#12352d;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:440px;width:100%}
 #modal h2{margin:0 0 8px;font-size:18px}
-#modal p{margin:6px 0;color:#c3cbe0}
 #modal .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-#modal .opts .btn.red{background:var(--red);border-color:#ff7b7f}
-#modal .opts .btn.blue{background:var(--blue);border-color:#7fb0ff}
-#modal .opts .btn.green{background:var(--green);border-color:#6fd69b}
-#modal .opts .btn.yellow{background:var(--yellow);border-color:#ffe07a;color:#2b2100}
-#modal ul{margin:6px 0 6px 18px;padding:0;color:#c3cbe0}
-#modal li{margin:3px 0}
-.sw{width:12px;height:12px;border-radius:50%;display:inline-block;vertical-align:-1px;margin-right:4px}
+#modal .opts .btn.red{background:var(--red)} #modal .opts .btn.yellow{background:var(--yellow);color:#241a00}
+#modal .opts .btn.green{background:var(--green)} #modal .opts .btn.blue{background:var(--blue)}
+#log{margin-top:10px;background:var(--panel);border-radius:10px;padding:8px 12px;height:110px;overflow:auto;font-size:13px;color:var(--mute)}
+#log div{padding:1px 0}
 </style>
 </head>
 <body>
 <header>
-  <h1>SPELLSHED</h1>
-  <span class="meter-txt">Your hand is your life. Empty it to win.</span>
+  <h1>UNO CLONE</h1>
   <span class="sp"></span>
   <button class="btn" id="btn-help">How to play</button>
   <button class="btn" id="btn-new">New game</button>
 </header>
-
-<div id="layout">
-  <div id="board">
-    <section class="zone" id="opp"></section>
-    <section class="zone" id="mid"></section>
-    <section class="zone" id="me"></section>
-  </div>
-  <aside id="log"></aside>
+<div id="wrap">
+  <div id="opps"></div>
+  <div id="table"></div>
+  <div id="status"></div>
+  <div id="controls"></div>
+  <div class="me-label" id="melabel"></div>
+  <div id="hand"></div>
+  <div id="log"></div>
 </div>
-
 <div id="modal"><div class="box" id="modalbox"></div></div>
 
 <script>
 'use strict';
-/* ============================== constants ============================== */
 const params = new URLSearchParams(location.search);
 const SPEED = params.has('speed') ? Math.max(0, parseFloat(params.get('speed'))) : 1;
-const AUTO = params.has('auto');            // AI plays both sides (demo / soak testing)
-const COLOURS = ['red','blue','green','yellow'];
-const CNAME = {red:'Red', blue:'Blue', green:'Green', yellow:'Yellow'};
-const ELEM = {red:'Fire', blue:'Tide', green:'Growth', yellow:'Light'};
-const AN = {stun:'Stun', recall:'Recall', bolt:'Bolt', shift:'Shift', fireball:'Fireball'};
-const AICON = {stun:'✋', recall:'↩', bolt:'⚡', shift:'◈', fireball:'🔥'};
-const HAND_MAX = 15, START_HAND = 7;
-const TRIG = {
-  red:'Chain trigger: the weakest enemy creature takes 1 damage.',
-  blue:'Chain trigger: look at the top card of the draw pile and keep it or bottom it.',
-  green:'Chain trigger: your toughest creature gets a +1/+1 counter.',
-  yellow:'Chain trigger: heal 1 (a card from your hand goes to the bottom of the draw pile).'
-};
-const ABIL = {
-  red:'Haste (attacks the turn it arrives)',
-  blue:'Flying (only Blue creatures can block it)',
-  green:'Hardy (+2 toughness)',
-  yellow:'Guard (can block any number of attackers)'
-};
-const KW = {red:'Haste', blue:'Flying', green:'Hardy', yellow:'Guard'};
-const ACT_TEXT = {
-  stun:'Stun: your opponent skips their next attack phase.',
-  recall:'Recall: return their strongest creature to their hand.',
-  bolt:'Bolt: opponent draws 2, or destroy a creature with toughness 2 or less.',
-  shift:'Shift: playable any time. Name the new colour.',
-  fireball:'Fireball: opponent draws 4, or destroy any creature. Only playable if you hold no card of the current colour. Name the new colour.'
-};
-
+const AUTO = params.has('auto');
+const NP = Math.min(4, Math.max(2, parseInt(params.get('players') || '4', 10) || 4));
+const COLOURS = ['red','yellow','green','blue'];
+const CN = {red:'Red', yellow:'Yellow', green:'Green', blue:'Blue'};
+const NAMES = ['You','Ada','Ben','Cleo'];
 const sleep = ms => new Promise(r => setTimeout(r, ms * SPEED));
 const rnd = n => Math.floor(Math.random() * n);
 
-/* ============================== state ============================== */
 let G = null;
-const ui = {sel:null, mode:'wait', busy:false, block:null, attackers:[], endRes:null, modal:null};
-
-function newPlayer(name, isAI){
-  return {name, isAI, hand:[], mana:[], board:[], stunned:false, grounded:false, chained:false, drew:false};
-}
-function opp(p){ return G.players[0] === p ? G.players[1] : G.players[0]; }
+const ui = {mode:'wait', drew:false, drawnId:null, res:null, modal:null, unoWindow:false, catchP:null, status:''};
 
 function buildDeck(){
   let id = 0; const d = [];
   for (const col of COLOURS){
-    d.push({id:id++, colour:col, kind:'num', value:0});
-    for (let n = 1; n <= 9; n++){
-      d.push({id:id++, colour:col, kind:'num', value:n});
-      d.push({id:id++, colour:col, kind:'num', value:n});
-    }
-    for (const a of ['stun','recall','bolt']){
-      d.push({id:id++, colour:col, kind:'action', value:a});
-      d.push({id:id++, colour:col, kind:'action', value:a});
-    }
+    d.push({id:id++, colour:col, type:'num', value:0});
+    for (let n = 1; n <= 9; n++){ d.push({id:id++, colour:col, type:'num', value:n}); d.push({id:id++, colour:col, type:'num', value:n}); }
+    for (const t of ['skip','reverse','draw2']){ d.push({id:id++, colour:col, type:t}); d.push({id:id++, colour:col, type:t}); }
   }
-  for (let i = 0; i < 4; i++){
-    d.push({id:id++, colour:null, kind:'action', value:'shift'});
-    d.push({id:id++, colour:null, kind:'action', value:'fireball'});
-  }
+  for (let i = 0; i < 4; i++){ d.push({id:id++, colour:null, type:'wild'}); d.push({id:id++, colour:null, type:'wild4'}); }
   return d;
 }
-function shuffle(a){
-  for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 function newGame(){
-  G = {deck:shuffle(buildDeck()), discard:[], top:null, players:[newPlayer('You', AUTO), newPlayer('Rival', true)],
-       turn:0, over:false, winner:null, log:[], round:0};
-  // opening discard must be a plain number card
-  let i = G.deck.findIndex(c => c.kind === 'num');
-  const first = G.deck.splice(i, 1)[0];
-  G.discard.push(first);
-  G.top = {colour:first.colour, value:first.value};
-  for (const p of G.players) for (let k = 0; k < START_HAND; k++) p.hand.push(G.deck.pop());
-  log('A new game begins. Empty your hand before it reaches 15 cards.');
+  G = {deck:shuffle(buildDeck()), discard:[], colour:null, players:[], cur:0, dir:1, skip:false, over:false, winner:null, log:[]};
+  for (let i = 0; i < NP; i++) G.players.push({name:NAMES[i], isAI:i === 0 ? AUTO : true, hand:[], called:false});
+  for (let k = 0; k < 7; k++) for (const p of G.players) p.hand.push(G.deck.pop());
+  const idx = G.deck.findIndex(c => c.type === 'num');
+  const first = G.deck.splice(idx, 1)[0];
+  G.discard.push(first); G.colour = first.colour;
+  log('New game. First to empty their hand wins.');
 }
-
-/* ============================== helpers ============================== */
-function cname(c){
-  if (c.kind === 'num') return `${CNAME[c.colour]} ${c.value}`;
-  return c.colour ? `${CNAME[c.colour]} ${AN[c.value]}` : AN[c.value];
+const topCard = () => G.discard[G.discard.length - 1];
+function log(m){ G.log.push(m); if (G.log.length > 100) G.log.shift(); renderLog(); }
+function cardName(c){
+  const t = {skip:'Skip', reverse:'Reverse', draw2:'Draw Two', wild:'Wild', wild4:'Wild Draw Four'};
+  return c.type === 'num' ? `${CN[c.colour]} ${c.value}` : (c.colour ? `${CN[c.colour]} ${t[c.type]}` : t[c.type]);
 }
-function log(msg, cls){ G.log.push({msg, cls}); if (G.log.length > 200) G.log.shift(); renderLog(); }
+function nextIdx(from, steps = 1){ const n = G.players.length; return (((from + G.dir * steps) % n) + n) % n; }
 
 function ensureDeck(){
   if (G.deck.length) return;
-  if (G.discard.length > 1){
-    const keep = G.discard.pop();
-    G.deck = shuffle(G.discard);
-    G.discard = [keep];
-    log('The draw pile ran out. The discard pile was shuffled back in.');
-  }
+  if (G.discard.length > 1){ const keep = G.discard.pop(); G.deck = shuffle(G.discard); G.discard = [keep]; log('Draw pile reshuffled.'); }
 }
 function draw(p, n){
-  let drawn = 0; const got = [];
-  for (let i = 0; i < n; i++){
-    ensureDeck();
-    if (!G.deck.length) break;
-    const c = G.deck.pop(); p.hand.push(c); got.push(c); drawn++;
-  }
-  if (p.hand.length >= HAND_MAX && !G.over) endGame(opp(p), `${p.name} hit ${HAND_MAX} cards.`);
+  const got = [];
+  for (let i = 0; i < n; i++){ ensureDeck(); if (!G.deck.length) break; const c = G.deck.pop(); p.hand.push(c); got.push(c); }
   return got;
 }
-function endGame(winner, why){
-  if (G.over) return;
-  G.over = true; G.winner = winner;
-  log(`${winner.name === 'You' ? 'You win' : 'Rival wins'}. ${why || ''}`, 'turn');
-  if (ui.endRes) ui.endRes();
-  if (ui.block) { const b = ui.block; ui.block = null; b.res(new Map()); }
-  render();
-  const humanWon = winner === G.players[0];
-  setTimeout(() => showModal(humanWon ? 'You win' : 'Rival wins',
-    `<p>${why || ''}</p>`, [{label:'Play again', value:1, cls:'primary'}]).then(() => location.reload()), 400 * SPEED + 50);
-}
-function checkWin(p){
-  if (!G.over && p.hand.length === 0) endGame(p, `${p.name} emptied their hand.`);
+function playable(p, c){
+  if (c.type === 'wild') return true;
+  if (c.type === 'wild4') return !p.hand.some(x => x.colour === G.colour);
+  const t = topCard();
+  if (c.colour === G.colour) return true;
+  if (t.type !== 'wild' && t.type !== 'wild4' && c.type === t.type) return c.type !== 'num' || c.value === t.value;
+  return false;
 }
 
-function matches(c, top){ return (c.colour && c.colour === top.colour) || c.value === top.value; }
-function canChain(p, c){
-  if (c.value === 'shift') return true;
-  if (c.value === 'fireball') return !p.hand.some(x => x.colour && x.colour === G.top.colour) || c.value === G.top.value;
-  return matches(c, G.top);
-}
-function untapped(p){ return p.mana.filter(m => !m.tapped); }
-function canConjure(p, c){
-  if (c.kind !== 'num' || c.value < 1) return false;
-  const u = untapped(p);
-  return u.length >= c.value && u.some(m => m.card.colour === c.colour);
-}
-function evalCreature(c){ return c.power + c.toughness; }
-function remaining(c){ return c.toughness - c.dmg; }
-
-function reap(){
-  for (const p of G.players){
-    for (const c of [...p.board]){
-      if (c.dmg >= c.toughness){
-        p.board.splice(p.board.indexOf(c), 1);
-        G.discard.unshift(c.card);
-        log(`${p.name === 'You' ? 'Your' : "Rival's"} ${cname(c.card)} creature died.`, 'bad');
-      }
-    }
-  }
-}
-function descC(c){ return `${CNAME[c.colour]} ${c.n} (${c.power}/${c.toughness - c.dmg})`; }
-
-/* ============================== modal ============================== */
-function showModal(title, bodyHTML, options){
+/* ---------- modal ---------- */
+function showModal(title, body, options){
   return new Promise(res => {
-    const box = document.getElementById('modalbox');
-    box.innerHTML = `<h2>${title}</h2>${bodyHTML}<div class="opts">${
+    document.getElementById('modalbox').innerHTML = `<h2>${title}</h2>${body}<div class="opts">${
       options.map((o, i) => `<button class="btn ${o.cls || ''}" data-opt="${i}">${o.label}</button>`).join('')}</div>`;
     document.getElementById('modal').classList.add('on');
     ui.modal = {options, res};
   });
 }
-function closeModal(){ document.getElementById('modal').classList.remove('on'); ui.modal = null; }
-
-async function chooseColour(p){
-  if (p.isAI){
-    const counts = {}; COLOURS.forEach(c => counts[c] = 0);
-    p.hand.forEach(c => { if (c.colour) counts[c.colour]++; });
-    const best = COLOURS.slice().sort((a, b) => counts[b] - counts[a] || rnd(3) - 1)[0];
-    return best;
-  }
-  return showModal('Choose a colour', '<p>Name the new colour.</p>',
-    COLOURS.map(c => ({label:`${CNAME[c]} (${ELEM[c]})`, value:c, cls:c})));
+function pickColourHuman(){ return showModal('Choose a colour', '<p>Name the next colour.</p>', COLOURS.map(c => ({label:CN[c], value:c, cls:c}))); }
+function pickColourAI(p){
+  const counts = {}; COLOURS.forEach(c => counts[c] = 0);
+  p.hand.forEach(c => { if (c.colour) counts[c.colour]++; });
+  return COLOURS.slice().sort((a, b) => counts[b] - counts[a] || rnd(3) - 1)[0];
 }
 
-/* ============================== actions ============================== */
-async function chainPlay(p, card){
+/* ---------- playing ---------- */
+async function playCard(p, card, colour){
   p.hand.splice(p.hand.indexOf(card), 1);
   G.discard.push(card);
-  let colour = card.colour;
-  if (!colour) colour = await chooseColour(p);
-  G.top = {colour, value:card.value};
-  p.chained = true;
-  log(`${p.name} chained ${cname(card)}${card.colour ? '' : ' and named ' + CNAME[colour]}.`);
-  render();
-  if (p.hand.length === 1) log(`${p.name} called Last Spell!`, 'turn');
-  if (card.colour) await trigger(p, card.colour);
-  if (G.over) return;
-  if (card.kind === 'action') await resolveAction(p, card);
-  if (G.over) return;
-  render();
-  checkWin(p);
-}
-
-async function trigger(p, colour){
-  const o = opp(p);
-  if (colour === 'red'){
-    if (o.board.length){
-      const t = o.board.slice().sort((a, b) => remaining(a) - remaining(b))[0];
-      t.dmg += 1; log(`Fire: ${o.name === 'You' ? 'your' : "Rival's"} ${descC(t)} took 1 damage.`);
-      reap();
-    }
-  } else if (colour === 'blue'){
-    ensureDeck();
-    if (G.deck.length){
-      const top = G.deck[G.deck.length - 1];
-      let keep = true;
-      if (!p.isAI){
-        render();
-        keep = await showModal('Tide: look at the top card', `<p>The next card in the draw pile is <b>${cname(top)}</b>.</p>`,
-          [{label:'Keep on top', value:true}, {label:'Put on the bottom', value:false}]);
-      } else if (top.value === 'bolt' || top.value === 'fireball') {
-        keep = false;     // AI avoids drawing into nothing; arbitrary heuristic
-        keep = Math.random() < 0.5;
-      }
-      if (!keep){ G.deck.pop(); G.deck.unshift(top); log(`${p.name} bottomed the top card (Tide).`); }
-      else log(`${p.name} looked at the top card (Tide).`);
-    }
-  } else if (colour === 'green'){
-    if (p.board.length){
-      const t = p.board.slice().sort((a, b) => b.toughness - a.toughness)[0];
-      t.power++; t.toughness++; log(`Growth: ${descC(t)} got a +1/+1 counter.`);
-    }
-  } else if (colour === 'yellow'){
-    if (p.hand.length){
-      const c = pickHeal(p);
-      p.hand.splice(p.hand.indexOf(c), 1);
-      G.deck.unshift(c);
-      log(`Light: ${p.name} healed 1 (a card went to the bottom of the draw pile).`);
-    }
-  }
-}
-function pickHeal(p){
-  const pool = p.hand.filter(c => c.kind === 'num' && !matches(c, G.top));
-  const src = pool.length ? pool : p.hand;
-  return src.slice().sort((a, b) => (b.kind === 'num' ? b.value : 0) - (a.kind === 'num' ? a.value : 0))[0];
-}
-
-async function resolveAction(p, card){
-  const o = opp(p);
-  switch (card.value){
-    case 'shift': break;
-    case 'stun':
-      o.stunned = true; log(`${o.name === 'You' ? 'Your' : "Rival's"} next attack was stunned.`); break;
-    case 'recall': {
-      if (!o.board.length){ log('Recall found no creature to return.'); break; }
-      const t = o.board.slice().sort((a, b) => evalCreature(b) - evalCreature(a))[0];
-      o.board.splice(o.board.indexOf(t), 1);
-      o.hand.push(t.card);
-      log(`Recall: ${o.name === 'You' ? 'your' : "Rival's"} ${cname(t.card)} returned to hand.`);
-      if (o.hand.length >= HAND_MAX) endGame(p, `${o.name} hit ${HAND_MAX} cards.`);
+  G.colour = card.colour || colour;
+  log(`${p.name} played ${cardName(card)}${card.colour ? '' : ' and chose ' + CN[colour]}.`);
+  const victim = G.players[nextIdx(G.cur)];
+  switch (card.type){
+    case 'skip': G.skip = true; log(`${victim.name} is skipped.`); break;
+    case 'reverse':
+      G.dir = -G.dir;
+      if (G.players.length === 2){ G.skip = true; log(`${victim.name} is skipped.`); } else log('Direction reversed.');
       break;
-    }
-    case 'bolt':
-    case 'fireball': {
-      const n = card.value === 'bolt' ? 2 : 4;
-      const elig = o.board.filter(c => card.value === 'fireball' || c.toughness - c.dmg <= 2);
-      let choice = 'draw';
-      if (elig.length){
-        if (p.isAI){
-          const best = elig.slice().sort((a, b) => b.power - a.power)[0];
-          if (best.power >= (card.value === 'bolt' ? 2 : 3)) choice = best.id;
-        } else {
-          render();
-          choice = await showModal(card.value === 'bolt' ? 'Bolt' : 'Fireball', '<p>Pick an effect.</p>',
-            [{label:`Rival draws ${n}`, value:'draw'}, ...elig.map(c => ({label:`Destroy ${descC(c)}`, value:c.id, cls:c.colour}))]);
-        }
-      }
-      if (choice === 'draw'){
-        await penaltyStack(o, n, p);
-      } else {
-        const t = o.board.find(c => c.id === choice);
-        if (t){ t.dmg = t.toughness; log(`${AN[card.value]} destroyed ${o.name === 'You' ? 'your' : "Rival's"} ${cname(t.card)} creature.`); reap(); }
-      }
-      break;
-    }
+    case 'draw2': draw(victim, 2); G.skip = true; log(`${victim.name} drew 2 and lost a turn.`); break;
+    case 'wild4': draw(victim, 4); G.skip = true; log(`${victim.name} drew 4 and lost a turn.`); break;
   }
-}
-
-// Uno-style stacking: the target may answer with Bolt or Fireball, which adds to the penalty and passes it back.
-async function penaltyStack(target, total, source){
-  let cur = target, from = source;
-  while (!G.over){
-    const resp = cur.hand.filter(c => c.value === 'bolt' || c.value === 'fireball');
-    let chosen = null;
-    if (resp.length){
-      if (cur.isAI){
-        const mustTake = cur.hand.length + total;
-        // answer unless the stack is cheap to swallow and we hold a high-value hand
-        chosen = (mustTake >= 8 || Math.random() < 0.8) ? resp.slice().sort((a, b) => (a.value === 'bolt' ? 0 : 1) - (b.value === 'bolt' ? 0 : 1))[0] : null;
-      } else {
-        render();
-        const pick = await showModal('Stack?', `<p>${from.name} is making you draw <b>${total}</b>. Answer with a Bolt or Fireball to pass ${total + 2}+ back, or take it.</p>`,
-          [...resp.map(c => ({label:`Play ${cname(c)} (+${c.value === 'bolt' ? 2 : 4})`, value:c.id, cls:c.colour || ''})), {label:`Draw ${total}`, value:null}]);
-        chosen = pick === null ? null : resp.find(c => c.id === pick);
-      }
-    }
-    if (!chosen){
-      draw(cur, total);
-      log(`${cur.name} drew ${total} cards.`, cur === G.players[0] ? 'bad' : '');
-      return;
-    }
-    cur.hand.splice(cur.hand.indexOf(chosen), 1);
-    G.discard.push(chosen);
-    total += chosen.value === 'bolt' ? 2 : 4;
-    const colour = chosen.colour || await chooseColour(cur);
-    G.top = {colour, value:chosen.value};
-    log(`${cur.name} stacked ${cname(chosen)}. The penalty is now ${total}.`);
-    render();
-    if (cur.hand.length === 0){ endGame(cur, `${cur.name} emptied their hand.`); return; }
-    await sleep(500);
-    [cur, from] = [from, cur];
-  }
-}
-
-function groundCard(p, card){
-  p.hand.splice(p.hand.indexOf(card), 1);
-  p.mana.push({card, tapped:false});
-  p.grounded = true;
-  log(`${p.name} grounded a card as ${card.colour ? CNAME[card.colour] : 'colourless'} mana.`);
-  checkWin(p);
-}
-function conjure(p, card){
-  const n = card.value;
-  const u = untapped(p);
-  const first = u.find(m => m.card.colour === card.colour);
-  first.tapped = true;
-  let need = n - 1;
-  const rest = u.filter(m => m !== first).sort((a, b) => (a.card.colour === card.colour ? 1 : 0) - (b.card.colour === card.colour ? 1 : 0));
-  for (const m of rest){ if (need <= 0) break; m.tapped = true; need--; }
-  p.hand.splice(p.hand.indexOf(card), 1);
-  const cr = {id:'c' + card.id, card, colour:card.colour, n, power:Math.ceil(n / 2), toughness:n + (card.colour === 'green' ? 2 : 0),
-              dmg:0, sick:card.colour !== 'red'};
-  p.board.push(cr);
-  log(`${p.name} conjured ${cname(card)} as a ${cr.power}/${cr.toughness} creature (${KW[card.colour]}).`);
-  checkWin(p);
-}
-
-/* ============================== combat ============================== */
-async function attackPhase(p, o){
-  if (p.stunned){ p.stunned = false; log(`${p.name === 'You' ? 'Your' : "Rival's"} attack phase was skipped (stunned).`); return; }
-  const atk = p.board.filter(c => !c.sick);
-  if (!atk.length) return;
-  log(`${p.name} attacked with ${atk.length} creature${atk.length > 1 ? 's' : ''}.`);
-  ui.attackers = atk.map(c => c.id);
   render();
-  await sleep(600);
-  let blocks;
-  if (o.isAI) blocks = aiBlocks(atk, o);
-  else if (o.board.length) blocks = await humanBlocks(atk, o);
-  else blocks = new Map();
-  if (G.over) return;
-  let through = 0;
-  for (const a of atk){
-    const bl = blocks.get(a.id) || [];
-    if (!bl.length) through += a.power;
-    else for (const b of bl){
-      a.dmg += b.power; b.dmg += a.power;
-      log(`${descC(b)} blocked ${CNAME[a.colour]} ${a.n}.`);
+  if (p.hand.length === 0){ endGame(p); return; }
+  if (p.hand.length === 1) await unoCheck(p);
+}
+async function unoCheck(p){
+  if (p.isAI){
+    if (Math.random() < 0.85){ log(`${p.name}: UNO!`); render(); }
+    else {
+      ui.catchP = p; render();
+      await sleep(1800);
+      if (ui.catchP === p){ ui.catchP = null; log(`${p.name} forgot to say UNO and got away with it.`); render(); }
     }
-  }
-  reap();
-  ui.attackers = [];
-  if (through > 0){
-    draw(o, through);
-    log(`${o.name} took ${through} damage and drew ${through} card${through > 1 ? 's' : ''}.`, o === G.players[0] ? 'bad' : '');
-  } else log('No damage got through.');
-  render();
-  await sleep(500);
-}
-function canBlock(blocker, attacker){ return attacker.colour !== 'blue' || blocker.colour === 'blue'; }
-
-function aiBlocks(atk, d){
-  const map = new Map(); const used = new Set();
-  const sorted = atk.slice().sort((a, b) => b.power - a.power);
-  let incoming = atk.reduce((s, a) => s + a.power, 0);
-  for (const a of sorted){
-    const cands = d.board.filter(b => canBlock(b, a) && (b.colour === 'yellow' || !used.has(b.id)));
-    let pick = cands.filter(b => remaining(b) > a.power).sort((x, y) => (y.power >= remaining(a)) - (x.power >= remaining(a)))[0];
-    if (!pick && a.power >= 2) pick = cands.filter(b => b.power >= remaining(a)).sort((x, y) => evalCreature(x) - evalCreature(y))[0];
-    if (!pick && d.hand.length + incoming >= 11 && cands.length) pick = cands.slice().sort((x, y) => evalCreature(x) - evalCreature(y))[0];
-    if (pick){ map.set(a.id, [pick]); used.add(pick.id); incoming -= a.power; }
-  }
-  return map;
-}
-
-function humanBlocks(atk, d){
-  return new Promise(res => {
-    ui.mode = 'block';
-    ui.block = {atk, map:new Map(), sel:null, res};
-    ui.status = 'Rival is attacking. Click one of your creatures, then the attacker it should block. Confirm when ready.';
+  } else if (p.called){
+    log('You: UNO!');
+  } else {
+    ui.unoWindow = true; render();
+    await sleep(1800);
+    ui.unoWindow = false;
+    if (!p.called){ draw(p, 2); log('You forgot to say UNO and drew 2.'); }
     render();
-  });
+  }
 }
-function finishBlocks(){
-  const b = ui.block; if (!b) return;
-  ui.block = null; ui.mode = 'wait';
-  const out = new Map();
-  b.map.forEach((blocker, aid) => out.set(aid, [blocker]));
-  b.res(out);
+function endGame(w){
+  G.over = true; G.winner = w;
+  log(`${w.name === 'You' ? 'You win' : w.name + ' wins'}!`);
+  if (ui.res) ui.res({t:'over'});
+  render();
+  setTimeout(() => showModal(w.name === 'You' ? 'You win!' : `${w.name} wins`, '<p>Hand empty.</p>', [{label:'Play again', value:1}]).then(() => location.reload()), 300 * SPEED + 50);
 }
 
-/* ============================== AI ============================== */
-async function aiMain(p){
-  const o = opp(p);
-  ui.status = p === G.players[1] ? 'Rival is thinking…' : 'Playing…'; render();
-  await sleep(700);
-  // ground a dead card
-  if (!p.grounded && p.mana.length < 7 && p.hand.length > 3){
-    const dead = p.hand.filter(c => c.kind === 'num' && !canChain(p, c)).sort((a, b) => b.value - a.value)[0];
-    if (dead){ groundCard(p, dead); render(); await sleep(450); if (G.over) return; }
-  }
-  // conjure the biggest affordable creatures
-  for (;;){
-    const opts = p.hand.filter(c => canConjure(p, c)).sort((a, b) => b.value - a.value);
-    if (!opts.length || p.board.length >= 6) break;
-    conjure(p, opts[0]); render(); await sleep(450);
-    if (G.over) return;
-  }
-  // chain play
-  const legal = p.hand.filter(c => canChain(p, c));
-  if (legal.length){
+async function aiTurn(p){
+  ui.status = `${p.name} is thinking…`; render();
+  await sleep(800);
+  const nextCnt = G.players[nextIdx(G.cur)].hand.length;
+  const legal = p.hand.filter(c => playable(p, c));
+  const choose = list => {
     const counts = {}; COLOURS.forEach(c => counts[c] = 0);
     p.hand.forEach(c => { if (c.colour) counts[c.colour]++; });
     const score = c => {
-      switch (c.value){
-        case 'fireball': return 8;
-        case 'bolt': return 6 + (o.hand.length >= 8 ? 2 : 0) + (o.board.length ? 0.5 : 0);
-        case 'stun': return o.board.some(x => !x.sick) ? 5 : 1.5;
-        case 'recall': return o.board.length ? 4.5 : 0.5;
-        case 'shift': return 1;
-        default: return 2 + c.value / 10 + counts[c.colour] * 0.25;
-      }
+      if (c.type === 'wild4') return -2;
+      if (c.type === 'wild') return -1;
+      let s = counts[c.colour] * 0.3 + (c.type === 'num' ? c.value / 10 : 0.5);
+      if (c.type !== 'num') s += nextCnt <= 3 ? 3 : 0.8;
+      return s;
     };
-    const best = legal.slice().sort((a, b) => score(b) - score(a))[0];
-    await chainPlay(p, best);
-  } else {
+    return list.slice().sort((a, b) => score(b) - score(a))[0];
+  };
+  let card = legal.length ? choose(legal) : null;
+  if (!card){
     const got = draw(p, 1);
-    p.drew = true;
-    log(`${p.name} had no play and drew a card.`);
-    render(); await sleep(450);
-    const c = got[0];
-    if (!G.over && c && canChain(p, c)) await chainPlay(p, c);
+    log(`${p.name} drew a card.`); render(); await sleep(500);
+    if (got[0] && playable(p, got[0])) card = got[0];
+    else return;
   }
-  render();
-  await sleep(500);
+  const colour = card.colour ? null : pickColourAI(p);
+  await playCard(p, card, colour);
 }
 
-/* ============================== turn loop ============================== */
-async function takeTurn(p){
-  p.mana.forEach(m => m.tapped = false);
-  p.board.forEach(c => c.sick = false);
-  p.grounded = p.chained = p.drew = false;
-  G.round++;
-  log(p.name === 'You' ? '— Your turn —' : "— Rival's turn —", 'turn');
-  ui.sel = null;
-  render();
-  if (p.isAI) await aiMain(p); else await humanMain(p);
-  if (G.over) return;
-  await attackPhase(p, opp(p));
-  if (G.over) return;
-  G.players.forEach(x => x.board.forEach(c => c.dmg = 0));
-  render();
+function humanTurn(p){
+  ui.mode = 'play'; ui.drew = false; ui.drawnId = null;
+  return (async () => {
+    for (;;){
+      ui.status = ui.drew ? 'Play the card you drew, or pass.' : (p.hand.some(c => playable(p, c)) ? 'Your turn. Play a highlighted card.' : 'No playable card. Draw from the pile.');
+      render();
+      const act = await new Promise(r => { ui.res = r; });
+      ui.res = null;
+      if (G.over || act.t === 'over') return;
+      if (act.t === 'play'){
+        ui.mode = 'wait';
+        const colour = act.card.colour ? null : await pickColourHuman();
+        await playCard(p, act.card, colour);
+        return;
+      }
+      if (act.t === 'draw'){
+        const got = draw(p, 1); ui.drew = true;
+        log('You drew a card.');
+        if (got[0] && playable(p, got[0])) { ui.drawnId = got[0].id; continue; }
+        ui.mode = 'wait'; render(); await sleep(500); return;
+      }
+      if (act.t === 'pass'){ ui.mode = 'wait'; return; }
+    }
+  })();
 }
-function humanMain(p){
-  ui.mode = 'main';
-  ui.status = 'Your turn. Select a card, then Chain, Ground or Conjure it. You must Chain a matching card (or draw if you cannot) before ending your turn.';
-  render();
-  return new Promise(r => { ui.endRes = r; });
-}
-async function gameLoop(){
+
+async function loop(){
   while (!G.over){
-    const p = G.players[G.turn];
-    await takeTurn(p);
+    const p = G.players[G.cur];
+    if (p.hand.length > 2) p.called = false;
+    if (p.isAI) await aiTurn(p); else await humanTurn(p);
     if (G.over) break;
     ui.mode = 'wait';
-    G.turn = 1 - G.turn;
+    const steps = G.skip ? 2 : 1; G.skip = false;
+    G.cur = nextIdx(G.cur, steps);
+    render();
   }
 }
 
-/* ============================== rendering ============================== */
+/* ---------- rendering ---------- */
+const FACE = {skip:'⊘', reverse:'⇄', draw2:'+2', wild:'W', wild4:'+4'};
 function cardEl(c, cls = '', attrs = ''){
+  const v = c.type === 'num' ? c.value : FACE[c.type];
   const colour = c.colour || 'wild';
-  if (c.kind === 'num')
-    return `<div class="card ${colour} ${cls}" ${attrs}><span class="corner">${c.value}</span><span class="big">${c.value}</span><span class="nm">${ELEM[c.colour]}</span></div>`;
-  return `<div class="card ${colour} ${cls}" ${attrs}><span class="big act">${AICON[c.value]}</span><span class="nm">${AN[c.value]}</span></div>`;
+  return `<div class="card ${colour} ${cls}" ${attrs}><span class="c tl">${v}</span><span class="v">${v}</span><span class="c br">${v}</span></div>`;
 }
-function creatureEl(c, owner){
-  let cls = 'creature ' + c.colour, tag = '', attrs = `data-cid="${c.id}"`;
-  if (c.sick) { cls += ' sick'; tag = '<span class="tag">zzz</span>'; }
-  const b = ui.block;
-  if (b){
-    if (owner === G.players[0]){
-      cls += ' pick';
-      if (b.sel === c.id) cls += ' bsel';
-    } else if (b.atk.some(a => a.id === c.id)){
-      cls += ' atk tgt';
-      attrs = `data-aid="${c.id}"`;
-    }
-  } else if (ui.attackers.includes(c.id)) cls += ' atk';
-  let blk = '';
-  if (b){
-    for (const [aid, bl] of b.map) if (aid === c.id) blk = `<span class="blk">blocked by ${bl.n}</span>`;
-  }
-  const dmg = c.dmg ? ` −${c.dmg}` : '';
-  return `<div class="${cls}" ${attrs} title="${ABIL[c.colour]}">${tag}<span class="cn">${CNAME[c.colour]} ${c.n}</span>
-    <span class="pt">${c.power}/${c.toughness}${dmg}</span><span class="kw">${KW[c.colour]}</span>${blk}</div>`;
-}
-function manaEl(m){ return `<span class="mana ${m.card.colour || 'wild'} ${m.tapped ? 'tapped' : ''}">${m.card.colour ? '' : '·'}</span>`; }
-
-function zoneHTML(p, isOpp){
-  const pct = Math.min(100, Math.round(p.hand.length / HAND_MAX * 100));
-  const meter = `<div class="meter"><i style="width:${pct}%"></i></div><span class="meter-txt">hand ${p.hand.length}/${HAND_MAX}</span>`;
-  const backs = isOpp ? `<div class="row">${
-    p.hand.length > 12 ? p.hand.slice(0, 12).map(() => '<div class="card small back"></div>').join('') : p.hand.map(() => '<div class="card small back"></div>').join('')}</div>` : '';
-  return `<div class="zhead"><b>${p.name}${p.isAI && p === G.players[0] ? ' (auto)' : ''}</b>${meter}${p.stunned ? '<span class="meter-txt">stunned</span>' : ''}</div>`
-    + backs
-    + `<div class="label">Battlefield</div><div class="row">${p.board.length ? p.board.map(c => creatureEl(c, p)).join('') : '<span class="empty">No creatures</span>'}</div>`
-    + `<div class="label">Mana</div><div class="row">${p.mana.length ? p.mana.map(manaEl).join('') : '<span class="empty">No mana</span>'}</div>`;
-}
-
 function render(){
   if (!G) return;
-  const me = G.players[0], rv = G.players[1];
-  document.getElementById('opp').innerHTML = zoneHTML(rv, true);
-
-  const midEl = document.getElementById('mid');
-  const topCard = G.discard[G.discard.length - 1];
-  const shown = {colour:G.top.colour, kind:topCard.kind, value:topCard.value};
-  const mainTurn = ui.mode === 'main' && !ui.block && !G.over;
-  const legalAny = me.hand.some(c => canChain(me, c));
-  midEl.innerHTML = `
-    <div class="pile"><div class="card back"></div><div>Draw ${G.deck.length}</div></div>
-    <div class="pile"><div class="topwrap ${G.top.colour}">${cardEl({colour:G.top.colour, kind:topCard.kind, value:topCard.value})}</div>
-      <div>${CNAME[G.top.colour]} ${topCard.kind === 'num' || G.top.value === topCard.value ? '' : ''}</div></div>
-    <div id="statuswrap"><div id="status">${G.over ? (G.winner === me ? 'You win.' : 'Rival wins.') : (ui.status || '')}</div>
-      <div id="actions">
-        ${ui.block ? '<button class="btn primary" data-act="blocks">Confirm blocks</button>' : ''}
-        ${mainTurn ? `<button class="btn" data-act="draw" ${(me.chained || me.drew || legalAny || ui.busy) ? 'disabled' : ''}>Draw a card</button>
-        <button class="btn primary" data-act="end" ${(!(me.chained || me.drew) || ui.busy) ? 'disabled' : ''}>End turn</button>` : ''}
-      </div></div>`;
-
-  const meEl = document.getElementById('me');
-  const sel = me.hand.find(c => c.id === ui.sel);
-  const handHTML = me.hand.map(c => {
-    let cls = 'hand';
-    if (mainTurn && !me.chained && canChain(me, c)) cls += ' playable';
-    else if (mainTurn) cls += ' dim';
-    if (c.id === ui.sel) cls += ' sel';
-    return cardEl(c, cls, `data-hid="${c.id}"`);
+  const me = G.players[0];
+  document.getElementById('opps').innerHTML = G.players.slice(1).map(p => {
+    const i = G.players.indexOf(p);
+    const backs = Array.from({length:Math.min(p.hand.length, 10)}, () => '<div class="card small back"></div>').join('');
+    return `<div class="opp ${G.cur === i && !G.over ? 'active' : ''}"><b>${p.name}${p.hand.length === 1 ? '<span class="badge">UNO</span>' : ''}</b>
+      <span class="cnt">${p.hand.length} card${p.hand.length === 1 ? '' : 's'}</span><div class="backs">${backs}</div></div>`;
   }).join('');
-  meEl.innerHTML = zoneHTML(me, false)
-    + `<div class="label">Your hand</div><div class="row" id="hand">${handHTML || '<span class="empty">Empty</span>'}</div>`
-    + `<div id="cardbar">${cardBar(me, sel, mainTurn)}</div>`;
+
+  const myTurn = G.cur === 0 && ui.mode === 'play' && !G.over;
+  const canDraw = myTurn && !ui.drew && !me.hand.some(c => playable(me, c));
+  const t = topCard();
+  document.getElementById('table').innerHTML = `
+    <div class="pile"><div class="card back ${canDraw ? '' : ''}" id="drawpile" ${canDraw ? 'data-draw="1"' : ''}><span class="v">UNO</span></div>Draw (${G.deck.length})</div>
+    <div class="pile"><div class="ring ${G.colour}">${cardEl(t)}</div><div>${CN[G.colour]}</div></div>
+    <div id="dir" title="Direction of play">${G.dir === 1 ? '↻' : '↺'}</div>`;
+  document.getElementById('drawpile').classList.toggle('can', canDraw);
+
+  document.getElementById('status').textContent = G.over ? (G.winner === me ? 'You win!' : `${G.winner.name} wins.`) : ui.status;
+  const ctr = [];
+  ctr.push(`<button class="btn uno" data-act="uno" ${me.hand.length <= 2 && !G.over ? '' : 'disabled'}>UNO!</button>`);
+  if (myTurn && ui.drew) ctr.push('<button class="btn" data-act="pass">Pass</button>');
+  if (ui.catchP) ctr.push(`<button class="btn catch" data-act="catch">Catch ${ui.catchP.name}!</button>`);
+  document.getElementById('controls').innerHTML = ctr.join('');
+
+  document.getElementById('melabel').textContent = `Your hand (${me.hand.length})`;
+  const order = {red:0, yellow:1, green:2, blue:3};
+  const sorted = me.hand.slice().sort((a, b) => (a.colour ? order[a.colour] : 9) - (b.colour ? order[b.colour] : 9) || (a.type === 'num' ? a.value : 20) - (b.type === 'num' ? b.value : 20));
+  document.getElementById('hand').innerHTML = sorted.map(c => {
+    let ok = myTurn && playable(me, c) && (!ui.drew || c.id === ui.drawnId);
+    return cardEl(c, `hand ${ok ? 'ok' : (myTurn ? 'no' : '')}`, `data-hid="${c.id}"`);
+  }).join('');
   renderLog();
 }
-
-function cardBar(me, sel, mainTurn){
-  if (!mainTurn) return '';
-  if (!sel) return 'Select a card in your hand.';
-  const bits = [];
-  const chainOk = !me.chained && canChain(me, sel);
-  bits.push(`<button class="btn" data-act="chain" ${chainOk && !ui.busy ? '' : 'disabled'}>Chain</button>`);
-  bits.push(`<button class="btn" data-act="ground" ${!me.grounded && !ui.busy ? '' : 'disabled'}>Ground (1 per turn)</button>`);
-  if (sel.kind === 'num' && sel.value >= 1)
-    bits.push(`<button class="btn" data-act="conjure" ${canConjure(me, sel) && !ui.busy ? '' : 'disabled'}>Conjure (${sel.value} mana)</button>`);
-  let desc = '';
-  if (sel.kind === 'num'){
-    desc = `${TRIG[sel.colour]} Conjured: ${Math.ceil(sel.value / 2)}/${sel.value + (sel.colour === 'green' ? 2 : 0)}, ${ABIL[sel.colour]}. Needs at least one ${CNAME[sel.colour]} mana.`;
-  } else {
-    desc = ACT_TEXT[sel.value] + (sel.colour ? ' ' + TRIG[sel.colour] : '');
-  }
-  return bits.join('') + `<div style="margin-top:6px">${desc}</div>`;
-}
-
 function renderLog(){
   const el = document.getElementById('log');
-  if (!G) return;
-  el.innerHTML = '<h3>Log</h3>' + G.log.slice(-80).map(l => `<div class="${l.cls || ''}">${l.msg}</div>`).join('');
+  if (!G || !el) return;
+  el.innerHTML = G.log.slice(-40).map(m => `<div>${m}</div>`).join('');
   el.scrollTop = el.scrollHeight;
-}
-
-/* ============================== input ============================== */
-async function guarded(fn){
-  if (ui.busy || G.over) return;
-  ui.busy = true; render();
-  try { await fn(); } finally { ui.busy = false; render(); }
 }
 
 document.addEventListener('click', e => {
   const t = e.target;
-  // modal
   const opt = t.closest('[data-opt]');
-  if (opt && ui.modal){
-    const m = ui.modal; closeModal(); m.res(m.options[+opt.dataset.opt].value); return;
-  }
+  if (opt && ui.modal){ const m = ui.modal; ui.modal = null; document.getElementById('modal').classList.remove('on'); m.res(m.options[+opt.dataset.opt].value); return; }
   if (!G || G.over) return;
   const me = G.players[0];
   const hid = t.closest('[data-hid]');
-  if (hid && ui.mode === 'main' && !ui.busy){
-    const id = +hid.dataset.hid;
-    ui.sel = ui.sel === id ? null : id; render(); return;
-  }
-  const cid = t.closest('[data-cid]');
-  if (cid && ui.block){
-    const c = me.board.find(x => x.id === cid.dataset.cid);
-    if (c){ ui.block.sel = ui.block.sel === c.id ? null : c.id; render(); }
+  if (hid && ui.mode === 'play' && G.cur === 0 && ui.res){
+    const c = me.hand.find(x => x.id === +hid.dataset.hid);
+    if (c && playable(me, c) && (!ui.drew || c.id === ui.drawnId)) ui.res({t:'play', card:c});
     return;
   }
-  const aid = t.closest('[data-aid]');
-  if (aid && ui.block){
-    const b = ui.block;
-    const a = b.atk.find(x => x.id === aid.dataset.aid);
-    if (!a) return;
-    if (!b.sel){
-      if (b.map.has(a.id)){ b.map.delete(a.id); render(); }
-      return;
-    }
-    const blocker = me.board.find(x => x.id === b.sel);
-    if (!blocker) return;
-    if (!canBlock(blocker, a)){ ui.status = 'Only Blue creatures can block a Flying Blue attacker.'; render(); return; }
-    if (blocker.colour !== 'yellow') for (const [k, v] of [...b.map]) if (v === blocker) b.map.delete(k);
-    b.map.set(a.id, blocker);
-    b.sel = null; render(); return;
-  }
+  if (t.closest('[data-draw]') && ui.mode === 'play' && G.cur === 0 && ui.res && !ui.drew) { ui.res({t:'draw'}); return; }
   const act = t.closest('[data-act]');
   if (!act) return;
-  const sel = me.hand.find(c => c.id === ui.sel);
   switch (act.dataset.act){
-    case 'blocks': finishBlocks(); break;
-    case 'chain':
-      if (sel && !me.chained && canChain(me, sel)) { const c = sel; ui.sel = null; guarded(() => chainPlay(me, c)); }
-      break;
-    case 'ground':
-      if (sel && !me.grounded) { const c = sel; ui.sel = null; guarded(async () => groundCard(me, c)); }
-      break;
-    case 'conjure':
-      if (sel && canConjure(me, sel)) { const c = sel; ui.sel = null; guarded(async () => conjure(me, c)); }
-      break;
-    case 'draw':
-      if (!me.chained && !me.drew && !me.hand.some(c => canChain(me, c))) guarded(async () => {
-        const got = draw(me, 1); me.drew = true;
-        log('You had no play and drew a card.');
-        if (got[0] && canChain(me, got[0])) ui.sel = got[0].id;
-      });
-      break;
-    case 'end':
-      if ((me.chained || me.drew) && ui.endRes){ const r = ui.endRes; ui.endRes = null; ui.mode = 'wait'; ui.status = ''; render(); r(); }
-      break;
+    case 'uno': if (me.hand.length <= 2){ me.called = true; if (me.hand.length === 2) log('You: UNO!'); render(); } break;
+    case 'pass': if (ui.res) ui.res({t:'pass'}); break;
+    case 'catch': if (ui.catchP){ const p = ui.catchP; ui.catchP = null; draw(p, 2); log(`You caught ${p.name}! They drew 2.`); render(); } break;
   }
 });
-
 document.getElementById('btn-new').onclick = () => location.reload();
-document.getElementById('btn-help').onclick = () => {
-  showModal('How to play Spellshed', `
-    <p>Your <b>hand is your life</b>. Empty it to win. If it reaches ${HAND_MAX} cards you lose. Damage means drawing cards.</p>
-    <ul>
-      <li><b>Chain:</b> once a turn, play a card matching the top of the discard pile by colour or number. It fires its colour's trigger. No match? Draw a card.</li>
-      <li><b>Ground:</b> once a turn, put any card face-down as mana (1 mana of its colour).</li>
-      <li><b>Conjure:</b> pay mana equal to a number card's value (including at least one mana of its colour) to put it on the battlefield. Power is half its number rounded up, toughness is the number.</li>
-      <li><b>Attack:</b> at the end of your turn, creatures that have been in play since your last turn attack. Unblocked power makes the opponent draw that many cards.</li>
-    </ul>
-    <p><b>Colours:</b> Red hastes and pings. Blue flies and scries. Green grows. Yellow guards and heals.</p>
-    <p><b>Actions:</b> Stun skips their attack. Recall bounces a creature. Bolt and Fireball make them draw or kill a creature, and the target can stack another Bolt or Fireball to pass the penalty back. Shift names a colour at any time.</p>
-    <p>First-pass rules, untested for balance.</p>`, [{label:'Got it', value:1, cls:'primary'}]);
-};
+document.getElementById('btn-help').onclick = () => showModal('How to play', `
+  <p>Be first to empty your hand. Play a card that matches the top card by colour, number or symbol. No match? Draw one, and play it if you can.</p>
+  <p><b>Skip</b> misses the next player. <b>Reverse</b> flips direction. <b>Draw Two</b> makes the next player draw 2 and lose their turn. <b>Wild</b> lets you choose the colour. <b>Wild Draw Four</b> does the same and the next player draws 4, but you can only play it with no card of the current colour.</p>
+  <p>When you are down to one card, press <b>UNO!</b> or you draw 2. If a rival forgets, hit <b>Catch</b> in time and they draw 2.</p>`, [{label:'Got it', value:1}]);
 
-/* ============================== boot ============================== */
 newGame();
 render();
-gameLoop();
-window.__G = () => G;   // debugging hook for tests
+loop();
+window.__G = () => G;
 </script>
 </body>
 </html>
