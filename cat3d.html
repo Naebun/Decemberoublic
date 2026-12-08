@@ -40,6 +40,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 </div>
 <div id="toast"></div>
 <div id="alert">!</div>
+<div id="hidden" class="pill" style="display:none;position:fixed;bottom:56px;left:50%;transform:translateX(-50%);pointer-events:none">🤫 <b>Hidden</b> — the barman cannot see you</div>
 <div id="help">WASD move · Space jump · Shift sprint · E / F / click swat · ← → or drag to turn the camera · P pause</div>
 <div id="overlay"><div class="card"><h2 id="o-title"></h2><div id="o-body"></div><button class="btn" id="o-btn">Start</button></div></div>
 
@@ -171,7 +172,7 @@ const LEVELS = [
 ];
 
 /* ============================== world state ============================== */
-let levelGroup = null, L = null, levelIdx = 0;
+let levelGroup = null, L = null, levelIdx = 0, tableMat = null;
 let platforms = [], drinks = [], barmen = [], puddles = [], shards = [], lights = [];
 const G = {state:'title', score:0, lives:3, timeLeft:0, combo:1, comboT:0, knocked:0, total:0, camYaw:0, camPitch:.5, camDist:6.2, msgT:0};
 const cat = {x:0, y:0, z:0, vx:0, vz:0, vy:0, heading:Math.PI, onGround:true, hidden:false, inv:0, swatCd:0, swatT:0, walk:0, mesh:null, legs:[], tail:[], head:null};
@@ -227,9 +228,10 @@ function buildLevel(i){
     const bt = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .5, 8), new THREE.MeshStandardMaterial({color:bcols[Math.floor(rnd(0, bcols.length))], roughness:.3}));
     bt.position.set(x, 2.5, -D / 2 + .25); levelGroup.add(bt);
   }
-  // tables
+  // tables (their tops fade when the cat is underneath so you can see it)
+  tableMat = M.woodMid.clone(); tableMat.transparent = true;
   L.tables.forEach(([x, z]) => {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(.85, .85, .08, 24), M.woodMid); t.position.set(x, .96, z); levelGroup.add(t);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(.85, .85, .08, 24), tableMat); t.position.set(x, .96, z); levelGroup.add(t);
     const p = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, .96, 10), M.woodDark); p.position.set(x, .48, z); levelGroup.add(p);
     const b = new THREE.Mesh(new THREE.CylinderGeometry(.42, .46, .06, 16), M.woodDark); b.position.set(x, .03, z); levelGroup.add(b);
     platforms.push({kind:'circle', x, z, r:.85, top:1.0, solid:false, table:true});
@@ -273,7 +275,7 @@ function buildLevel(i){
   // barmen
   L.barmen.forEach((def, i) => {
     const m = makeBarman(); levelGroup.add(m);
-    const b = {mesh:m, x:def.wps[0][0], z:def.wps[0][1], heading:0, state:'patrol', wp:1, speed:def.speed, chase:def.chase, wps:def.wps, lost:0, pause:0, def, arm:0, mark:null};
+    const b = {mesh:m, x:def.wps[0][0], z:def.wps[0][1], heading:0, state:'patrol', wp:1, speed:def.speed, chase:def.chase, wps:def.wps, lost:0, pause:0, def, arm:0, mark:null, lastX:def.wps[0][0], lastZ:def.wps[0][1], peek:0, searching:false, covered:false};
     barmen.push(b);
   });
   G.timeLeft = L.time; G.combo = 1; G.comboT = 0;
@@ -355,6 +357,8 @@ function makeBarman(){
   const sh = new THREE.Mesh(new THREE.CircleGeometry(.5, 20), new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.35, depthWrite:false})); sh.rotation.x = -Math.PI / 2; sh.position.y = .02; g.add(sh);
   const mc = document.createElement('canvas'); mc.width = mc.height = 64; const mg = mc.getContext('2d'); mg.fillStyle = '#ff4d4d'; mg.font = 'bold 56px sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('!', 32, 34);
   const mark = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(mc), transparent:true})); mark.scale.set(.6, .6, .6); mark.position.y = 2.5; mark.visible = false; g.add(mark); g.userData.mark = mark;
+  const qc = document.createElement('canvas'); qc.width = qc.height = 64; const qg = qc.getContext('2d'); qg.fillStyle = '#ffc94d'; qg.font = 'bold 56px sans-serif'; qg.textAlign = 'center'; qg.textBaseline = 'middle'; qg.fillText('?', 32, 34);
+  const qmark = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(qc), transparent:true})); qmark.scale.set(.6, .6, .6); qmark.position.y = 2.5; qmark.visible = false; g.add(qmark); g.userData.qmark = qmark;
   return g;
 }
 
@@ -371,9 +375,9 @@ function inside(p, x, z, pad){
   if (p.kind === 'circle'){ const dx = x - p.x, dz = z - p.z; return dx * dx + dz * dz <= (p.r + pad) * (p.r + pad); }
   return x >= p.x0 - pad && x <= p.x1 + pad && z >= p.z0 - pad && z <= p.z1 + pad;
 }
-function pushOut(o, y, r){
+function pushOut(o, y, r, all){
   for (const p of platforms){
-    if (!p.solid || y >= p.top - .06) continue;
+    if (!(p.solid || (all && p.table)) || y >= p.top - .06) continue;
     if (p.kind === 'circle'){
       const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz), min = p.r + r;
       if (d < min){ const k = d < 1e-4 ? 0 : 1 / d; if (d < 1e-4){ o.x += min; } else { o.x = p.x + dx * k * min; o.z = p.z + dz * k * min; } }
@@ -384,6 +388,46 @@ function pushOut(o, y, r){
   }
   const hw = L.w / 2 - .45, hd = L.d / 2 - .45;
   o.x = clamp(o.x, -hw, hw); o.z = clamp(o.z, -hd, hd);
+}
+// Does a solid object (bar, barrel) sit between two points and tall enough to hide a cat at height cy?
+function sightBlocked(ax, az, bx, bz, cy){
+  const dx = bx - ax, dz = bz - az;
+  for (const p of platforms){
+    if (!p.solid || p.top <= cy + .7) continue;
+    if (p.kind === 'circle'){
+      const l2 = dx * dx + dz * dz || 1e-6;
+      const t = clamp(((p.x - ax) * dx + (p.z - az) * dz) / l2, 0, 1);
+      const px = ax + dx * t - p.x, pz = az + dz * t - p.z;
+      if (px * px + pz * pz < p.r * p.r) return true;
+    } else {
+      let t0 = 0, t1 = 1, miss = false;
+      for (const [o, d, lo, hi] of [[ax, dx, p.x0, p.x1], [az, dz, p.z0, p.z1]]){
+        if (Math.abs(d) < 1e-9){ if (o < lo || o > hi){ miss = true; break; } }
+        else { let a = (lo - o) / d, c = (hi - o) / d; if (a > c){ const tmp = a; a = c; c = tmp; } t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1){ miss = true; break; } }
+      }
+      if (!miss) return true;
+    }
+  }
+  return false;
+}
+// Steer a unit direction round tables, barrels and the bar so a chasing barman slides past them instead of pushing into them.
+function steerAround(b, dx, dz){
+  let sx = dx, sz = dz;
+  for (const p of platforms){
+    if (p.top < .5) continue;
+    let qx, qz;
+    if (p.kind === 'circle'){ const vx = b.x - p.x, vz = b.z - p.z, d = Math.hypot(vx, vz) || 1e-4; qx = p.x + vx / d * p.r; qz = p.z + vz / d * p.r; }
+    else { qx = clamp(b.x, p.x0, p.x1); qz = clamp(b.z, p.z0, p.z1); }
+    const vx = b.x - qx, vz = b.z - qz, d = Math.hypot(vx, vz);
+    if (d > 1.7 || d < 1e-4) continue;
+    const nx = vx / d, nz = vz / d;
+    if (nx * dx + nz * dz > .2) continue;
+    const w = (1.7 - d) / 1.7;
+    let tx = -nz, tz = nx;
+    if (tx * dx + tz * dz < 0){ tx = -tx; tz = -tz; }
+    sx += nx * w * 1.2 + tx * w * 2.2; sz += nz * w * 1.2 + tz * w * 2.2;
+  }
+  const l = Math.hypot(sx, sz) || 1; return [sx / l, sz / l];
 }
 function isHidden(){
   if (cat.y > .5) return false;
@@ -420,7 +464,7 @@ function swat(){
   for (const d of drinks){
     if (d.state !== 'idle') continue;
     const dx = d.x - cat.x, dz = d.z - cat.z, dist = Math.hypot(dx, dz);
-    if (dist > 1.7 || Math.abs(d.y - cat.y) > 1.5) continue;
+    if (dist > 1.7 || Math.abs(d.y - cat.y) > .5) continue;   // paws only reach drinks at about the cat's own height
     if (dist > .5 && (dx * fx + dz * fz) / dist < -.2) continue;
     knock(d, dx, dz, dist); hit++;
   }
@@ -501,30 +545,43 @@ function update(dt){
     const dx = cat.x - b.x, dz = cat.z - b.z, dist = Math.hypot(dx, dz);
     const fx = Math.sin(b.heading), fz = Math.cos(b.heading);
     const ang = dist > .01 ? (dx * fx + dz * fz) / dist : 1;
-    const sees = !cat.hidden && ((dist < 8.5 && ang > .55) || dist < 2.2);
-    if (b.state === 'patrol' && sees && cat.inv <= 0){ b.state = 'chase'; b.lost = 0; beep(520, 780); }
+    // under a table, or behind the bar or a barrel, the cat cannot be seen
+    b.covered = cat.hidden || sightBlocked(b.x, b.z, cat.x, cat.z, cat.y);
+    const sees = !b.covered && ((dist < 8.5 && ang > .55) || dist < 2.2);
+    if (sees){ b.lastX = cat.x; b.lastZ = cat.z; }
+    if (b.state === 'patrol' && sees && cat.inv <= 0){ b.state = 'chase'; b.lost = 0; b.peek = 0; beep(520, 780); }
+    b.searching = false;
     if (b.state === 'chase'){
       if (sees) b.lost = 0; else b.lost += dt;
-      if (b.lost > 2.6){ b.state = 'patrol'; b.wp = nearestWp(b); }
-    }
+      b.searching = !sees;
+      // a barman who loiters beside your hiding spot will eventually look underneath
+      if (b.covered && dist < 1.7) b.peek += dt; else b.peek = Math.max(0, b.peek - dt * .5);
+      if (b.lost > 3.4){ b.state = 'patrol'; b.wp = nearestWp(b); b.peek = 0; b.searching = false; }
+    } else b.peek = 0;
     let tx, tz, sp;
-    if (b.state === 'chase'){ tx = cat.x; tz = cat.z; sp = b.chase; }
+    if (b.state === 'chase'){ tx = b.lastX; tz = b.lastZ; sp = b.chase; }
     else {
       const [wx, wz] = b.wps[b.wp]; tx = wx; tz = wz; sp = b.speed;
       if (Math.hypot(wx - b.x, wz - b.z) < .5){ b.pause = .7; b.wp = (b.wp + 1) % b.wps.length; }
     }
     if (b.pause > 0){ b.pause -= dt; sp = 0; }
     const ddx = tx - b.x, ddz = tz - b.z, dd = Math.hypot(ddx, ddz);
-    if (dd > .05 && sp > 0){
-      const target = Math.atan2(ddx, ddz); let dh = target - b.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); b.heading += dh * Math.min(1, 8 * dt);
-      b.x += ddx / dd * sp * dt; b.z += ddz / dd * sp * dt;
+    if (b.searching && dd < 1.0){
+      b.heading += 1.6 * dt;                       // lost sight of the cat: stand there and look round
+    } else if (dd > .05 && sp > 0){
+      const [mx, mz] = steerAround(b, ddx / dd, ddz / dd);
+      const target = Math.atan2(mx, mz); let dh = target - b.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); b.heading += dh * Math.min(1, 8 * dt);
+      b.x += mx * sp * dt; b.z += mz * sp * dt;
     }
-    pushOut(b, 0, .45);
-    if (b.state === 'chase') alerted = true;
-    // catch
-    const reach = Math.hypot(cat.x - b.x, cat.z - b.z);
-    if (!GOD && cat.inv <= 0 && reach < 1.1 && cat.y < 1.5 && (!cat.hidden || reach < .8)){ caught(); return; }
+    pushOut(b, 0, .45, true);
+    if (b.state === 'chase' && sees) alerted = true;
+    if (!GOD && cat.inv <= 0){
+      if (b.peek > 2.4){ toast('Found you hiding!', 1600); caught(); return; }
+      const reach = Math.hypot(cat.x - b.x, cat.z - b.z);
+      if (!b.covered && reach < 1.1 && cat.y < 1.5){ caught(); return; }
+    }
   }
+  G.concealed = cat.hidden || (barmen.length > 0 && barmen.every(b => b.covered));
   document.getElementById('alert').classList.toggle('on', alerted);
 
   // win
@@ -584,7 +641,7 @@ function botIntent(){
   const ddx = best.x - cat.x, ddz = best.z - cat.z, dd = Math.hypot(ddx, ddz);
   if (dist < .35 && !(onBar && cat.y < .5 && tz !== best.z && false)) { mx *= .2; mz *= .2; }
   const jump = needJump && dd < 2.6 && cat.onGround && (!onBar || (cat.z < barZ + 2.6 && cat.z > barZ + 1.0 && Math.abs(cat.x - best.x) < .8));
-  return {mx, mz, sprint:true, jump, swat:dd < 1.4 && (cat.y >= best.y - .6)};
+  return {mx, mz, sprint:true, jump, swat:dd < 1.4 && (cat.y >= best.y - .45)};
 }
 
 /* ============================== HUD / overlay ============================== */
@@ -626,8 +683,9 @@ function animate(dt){
     u.arms[0].rotation.x = moving ? Math.sin(w) * .6 : 0; u.arms[1].rotation.x = moving ? -Math.sin(w) * .6 : 0;
     if (b.state === 'chase'){ u.arms[0].rotation.x = -1.4; u.arms[1].rotation.x = -1.4; }
     u.legs.children.forEach((c, i) => { if (c.geometry.type === 'CylinderGeometry') c.rotation.x = moving ? Math.sin(w + (c.position.x > 0 ? Math.PI : 0)) * .3 : 0; });
-    u.mark.visible = b.state === 'chase';
+    u.mark.visible = b.state === 'chase' && !b.searching; u.qmark.visible = b.state === 'chase' && b.searching;
   }
+  if (tableMat) tableMat.opacity += ((cat.hidden ? .25 : 1) - tableMat.opacity) * Math.min(1, 8 * dt);
   // camera
   const tx = cat.x, ty = cat.y + .6, tz = cat.z;
   const dist = G.camDist || 6.2, cp = G.camPitch;
@@ -645,6 +703,7 @@ function frame(now){
     for (let i = 0; i < TS; i++){ update(dt); if (G.state !== 'playing') break; }
     const mins = Math.max(0, Math.ceil(G.timeLeft));
     $('h-time').textContent = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
+    $('hidden').style.display = G.concealed ? '' : 'none';
     const hc = $('h-combo'); hc.style.display = G.combo > 1 ? '' : 'none'; hc.querySelector('b').textContent = '×' + G.combo;
   }
   if (L) animate(dt);
